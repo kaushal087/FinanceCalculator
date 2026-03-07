@@ -87,7 +87,6 @@ export function CurrentNWChart({ inputs }) {
   const freedomYear = useMemo(() => {
     if (realR <= 0) return null; // can't be free if real return ≤ 0
     for (const row of data) {
-      if (row.year === 0) continue;
       const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets);
       if (row['Net Worth'] > 0 && row['Net Worth'] * realR >= exp) return row.year;
     }
@@ -323,16 +322,44 @@ const RETURN_COLORS = {
 const INF_SHADE = { 6: 'light', 7: 'mid', 8: 'dark' };
 const INF_DASHES = { 6: undefined, 7: '5 3', 8: '2 2' };
 
-function CompTooltip({ active, payload, label }) {
+function CompTooltip({ active, payload, label, lines }) {
   if (!active || !payload || !payload.length) return null;
+
+  // Build lookup: key → { humanLabel, freedomYear }
+  const lineMap = {};
+  (lines || []).forEach((l) => { lineMap[l.key] = l; });
+
   return (
-    <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[240px]">
+    <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[260px]">
       <p className="font-bold text-slate-200 mb-2">Year {label}</p>
-      {payload.map((p) => (
-        <p key={p.name} style={{ color: p.color }} className="mb-0.5">
-          {p.name}: {formatCompact(p.value)}
-        </p>
-      ))}
+      {payload.map((p) => {
+        const line = lineMap[p.name];
+        const humanLabel = line?.label ?? p.name;
+        const fy = line?.freedomYear ?? null;
+        const hoverYear = Number(label);
+
+        let badge = null;
+        if (fy !== null) {
+          if (hoverYear > fy) {
+            // Already past freedom year
+            badge = <span className="ml-1.5 text-green-400 font-bold">✓ free (yr {fy})</span>;
+          } else if (hoverYear === fy) {
+            // Exactly at freedom year
+            badge = <span className="ml-1.5 text-green-400 font-bold">✓ free!</span>;
+          } else {
+            // Not yet free
+            badge = <span className="ml-1.5 text-slate-500">→ yr {fy}</span>;
+          }
+        }
+        // freedomYear === null: no badge
+
+        return (
+          <p key={p.name} style={{ color: p.color }} className="mb-0.5 flex items-center">
+            <span className="flex-1">{humanLabel}: {formatCompact(p.value)}</span>
+            {badge}
+          </p>
+        );
+      })}
     </div>
   );
 }
@@ -365,6 +392,12 @@ export function ComparativeNetWorthChart({ inputs }) {
         yearlyNW[0] = currentNW;
 
         let scenarioFreedomYear = null;
+
+        // Check year 0: already free today?
+        const realRate0 = r - inf / 100;
+        if (realRate0 > 0 && nw > 0 && nw * realRate0 >= annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets)) {
+          scenarioFreedomYear = 0;
+        }
 
         for (let y = 1; y <= stopY; y++) {
           const expense      = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
@@ -448,7 +481,7 @@ export function ComparativeNetWorthChart({ inputs }) {
             label={{ value: 'Years from now', position: 'insideBottomRight',
                      offset: -5, fill: '#64748b', fontSize: 11 }}
           />
-          <Tooltip content={<CompTooltip />} />
+          <Tooltip content={<CompTooltip lines={lines} />} />
           <Legend
             formatter={(value) => {
               const line = lines.find((l) => l.key === value);

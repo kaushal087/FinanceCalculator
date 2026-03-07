@@ -270,8 +270,6 @@ export default function InputPanel({
             placeholder="70,000"
           />
         </div>
-        <p className="text-xs text-slate-500 mt-1">Default ₹70,000/month</p>
-
         {/* ── Expense Change Events (collapsible) ── */}
         <div className="mt-2">
           <button

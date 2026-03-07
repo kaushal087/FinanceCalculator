@@ -651,13 +651,13 @@ describe('financialFreedomYear', () => {
     expect(result).toBeNull();
   });
 
-  it('returns a positive year when NW is large enough', () => {
-    // Very high starting NW, moderate expense
+  it('returns a non-negative year when NW is large enough', () => {
+    // Very high starting NW, moderate expense — may be free at year 0
     const inputs = { ...BASE, current_networth: 200_000_000, income_stop_year: 30 };
     const rows = simulateNetWorth(inputs, 8);
     const result = financialFreedomYear(rows, 8, 70_000, 6);
     expect(result).not.toBeNull();
-    expect(result).toBeGreaterThan(0);
+    expect(result).toBeGreaterThanOrEqual(0);
   });
 
   it('freedom year is within horizon', () => {
@@ -667,13 +667,12 @@ describe('financialFreedomYear', () => {
     expect(result).toBeLessThanOrEqual(BASE.income_stop_year);
   });
 
-  it('never returns year 0', () => {
-    // Year 0 is explicitly skipped — freedom requires corpus returns to cover expenses
+  it('can return year 0 when already financially free today', () => {
+    // NW=999B, expense_y0=840k, realR=2% → 999B*0.02 >> 840k → free at year 0
     const inputs = { ...BASE, current_networth: 999_999_999_999 };
     const rows = simulateNetWorth(inputs, 8);
     const result = financialFreedomYear(rows, 8, 70_000, 6);
-    // If found, must be >= 1
-    if (result !== null) expect(result).toBeGreaterThanOrEqual(1);
+    expect(result).toBe(0);
   });
 
   it('higher starting NW leads to earlier freedom year', () => {
@@ -713,12 +712,14 @@ describe('financialFreedomYear — real-rate fix', () => {
     expect(fy).not.toBe(1);
   });
 
-  it('corpus just above real-rate threshold triggers freedom at year 1', () => {
+  it('corpus just above real-rate threshold triggers freedom at year 1 (not year 0)', () => {
     // r=10%, inf=6%, realR=4%
-    // Expense year 1 = 70000*12*1.06 = 890,400
-    // Real threshold = 890400/0.04 = 22,260,000
-    // NW = 23,000,000 → 23M * 0.04 = 920,000 >= 890,400 → freedom at year 1
-    const inputs = { ...BASE, current_networth: 23_000_000, income_stop_year: 30 };
+    // Year-0 freedom threshold: expense_y0 / realR = (70000*12) / 0.04 = 840000/0.04 = 21,000,000
+    // Year-1 freedom threshold on simulated NW_y1:
+    //   NW_y1 = NW_y0*1.10 + (income_y1 - expense_y1) = NW_y0*1.10 + (1,296,000 - 890,400)
+    //   Need NW_y1 * 0.04 >= 890,400  →  NW_y0 >= ~19,867,636
+    // Use NW_y0 = 20,500,000: year-0 check fails (820k < 840k), year-1 passes (918k > 890k)
+    const inputs = { ...BASE, current_networth: 20_500_000, income_stop_year: 30 };
     const rows = simulateNetWorth(inputs, 10);
     const fy = financialFreedomYear(rows, 10, 70_000, 6);
     expect(fy).toBe(1);

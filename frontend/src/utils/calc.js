@@ -295,7 +295,6 @@ export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, infl
   const realR = r - inf; // real return rate (Gordon Growth perpetuity)
   if (realR <= 0) return null; // real return must be positive for perpetual freedom
   for (const row of nwRows) {
-    if (row.year === 0) continue;
     const exp = annualExpenseWithResets(row.year, baseMonthlyExp, inflationPct, expenseResets);
     // NW * realR >= expense → corpus returns cover inflation-adjusted expenses forever
     if (row.nw > 0 && row.nw * realR >= exp) return row.year;
