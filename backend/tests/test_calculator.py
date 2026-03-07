@@ -33,8 +33,8 @@ def client():
 
 
 BASE_PARAMS = dict(
-    monthly_expense=100_000,
-    monthly_income=50_000,
+    monthly_expense=70_000,
+    monthly_income=100_000,
     income_growth_type="percentage",
     income_growth_value=8,
     inflation_rate=0.06,

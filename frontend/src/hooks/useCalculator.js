@@ -3,8 +3,8 @@ import axios from 'axios';
 import { decodeURLToState } from '../utils/url';
 
 const DEFAULT_STATE = {
-  monthly_expense: 100000,
-  monthly_income: 50000,
+  monthly_expense: 70000,
+  monthly_income: 100000,
   income_growth_type: 'percentage',
   income_growth_value: 8,
   inflation_rate: 6,

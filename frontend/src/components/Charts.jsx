@@ -70,19 +70,18 @@ function calcRequiredCorpus(inputs, returnRate, overrideInflation) {
 }
 
 /**
- * Expense-only corpus: PV of ALL future expenses (no income subtracted).
- * This answers: "how much money do I need TODAY so that, drawing down
- * expenses each year (with corpus compounding at returnRate), the balance
- * reaches exactly ₹0 at the end of the horizon?"
+ * Expense-only corpus: PV of ALL future expenses minus PV of big income windfalls.
+ * Regular monthly salary is NOT included — only one-off big income events reduce corpus.
+ * This answers: "how much money do I need TODAY so that, after all expenses and
+ * big-ticket windfalls, the corpus reaches exactly ₹0 at the end of N years?"
  *
- * Formula: Σ expense_y / (1+r)^y  for y = 1..stopY
- * Big expenses are included; big incomes are NOT (income-independent by design).
- * Result is always ≥ 0.
+ * Formula: Σ expense_y / (1+r)^y  − Σ big_income_y / (1+r)^y
+ * Result is clamped to ≥ 0 (windfalls can't make corpus negative).
  */
 function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
-  const inf  = overrideInflation ?? Number(inputs.inflation_rate);
-  const r    = returnRate / 100;
-  const stopY  = Number(inputs.income_stop_year ?? 30);
+  const inf     = overrideInflation ?? Number(inputs.inflation_rate);
+  const r       = returnRate / 100;
+  const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
 
   let corpus = 0;
@@ -90,13 +89,19 @@ function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
     corpus += annualExpense(y, baseExp, inf) / Math.pow(1 + r, y);
   }
 
-  // PV of one-off big expenses (they ARE expenses, so included)
+  // Add PV of one-off big expenses
   (inputs.big_expenses || []).forEach((be) => {
     const beYear = Number(be.year);
     if (beYear >= 1) corpus += Number(be.amount) / Math.pow(1 + r, beYear);
   });
 
-  return corpus; // always > 0
+  // Subtract PV of one-off big incomes (windfalls reduce corpus needed)
+  (inputs.big_incomes || []).forEach((bi) => {
+    const biYear = Number(bi.year);
+    if (biYear >= 1) corpus -= Number(bi.amount) / Math.pow(1 + r, biYear);
+  });
+
+  return Math.max(corpus, 0); // windfalls can't make corpus negative
 }
 
 // ─── Shared UI ───────────────────────────────────────────────────────────
@@ -285,11 +290,17 @@ export function IncomeExpenseChart({ inputs }) {
     if (!inputs) return [];
     const rows = [];
 
-    // Build year-keyed map for big expenses only (big incomes excluded — income-independent)
+    // Build year-keyed maps for big expenses AND big incomes
+    // Regular monthly income is excluded — only one-off events are factored
     const bigExpMap = {};
     (inputs.big_expenses || []).forEach((be) => {
       const y = Number(be.year);
       bigExpMap[y] = (bigExpMap[y] || 0) + Number(be.amount);
+    });
+    const bigIncMap = {};
+    (inputs.big_incomes || []).forEach((bi) => {
+      const y = Number(bi.year);
+      bigIncMap[y] = (bigIncMap[y] || 0) + Number(bi.amount);
     });
 
     rows.push({
@@ -298,16 +309,17 @@ export function IncomeExpenseChart({ inputs }) {
       'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
     });
 
-    // Simulation: corpus compounds, expenses are withdrawn each year.
-    // Income is NOT added — this chart shows the pure expense-funded corpus.
+    // Simulation: corpus compounds, expenses withdrawn, big income windfalls added.
+    // Regular monthly income is NOT added — income-independent by design.
     // Result: corpus reaches exactly ₹0 at year stopY (by DCF construction).
     let nw = requiredCorpus;
     for (let y = 1; y <= stopY; y++) {
       const expense      = annualExpense(y, baseExp, inflation);
       const bigExpAtYear = bigExpMap[y] || 0;
+      const bigIncAtYear = bigIncMap[y] || 0;
 
-      // corpus grows by return, then expenses (regular + big) are withdrawn
-      nw = nw * (1 + r) - expense - bigExpAtYear;
+      // corpus grows by return, expenses withdrawn, big income windfalls added
+      nw = nw * (1 + r) - expense - bigExpAtYear + bigIncAtYear;
 
       rows.push({
         year: y,

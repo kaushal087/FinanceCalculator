@@ -14,8 +14,8 @@ CORS(app)
 def calculate():
     data = request.get_json()
 
-    monthly_expense = float(data.get("monthly_expense", 100000))
-    monthly_income = float(data.get("monthly_income", 50000))
+    monthly_expense = float(data.get("monthly_expense", 70000))
+    monthly_income = float(data.get("monthly_income", 100000))
     income_growth_type = data.get("income_growth_type", "percentage")
     income_growth_value = float(data.get("income_growth_value", 8))
     inflation_rate = float(data.get("inflation_rate", 6)) / 100
