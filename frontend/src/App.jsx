@@ -117,7 +117,7 @@ export default function App() {
       <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-xl">
         <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 relative">
-            <img src="/favicon.svg" alt="₹" className="w-8 h-8" />
+            <img src="/rupee.png" alt="₹" className="w-9 h-9 object-contain" />
             <div>
               <h1 className="text-lg font-bold text-white leading-tight flex items-center gap-1">
                 Finance Calculator
