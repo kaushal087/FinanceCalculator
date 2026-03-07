@@ -45,7 +45,7 @@ function LegalOverlay({ onClose }) {
           </p>
           <p>
             <span className="font-semibold text-amber-300">Privacy.</span>{' '}
-            No data you enter is stored, transmitted, or saved anywhere. All calculations run entirely in your browser in real time.
+            All calculations run entirely in your browser. Your inputs are saved locally in your browser&apos;s localStorage so your session persists across page refreshes — no data is ever transmitted to any server or third party.
           </p>
         </div>
 

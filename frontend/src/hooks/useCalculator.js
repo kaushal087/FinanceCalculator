@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { calculateAll } from '../utils/calculateAll';
 import { decodeURLToState } from '../utils/url';
+import { saveState, loadState } from '../utils/storage';
 
 const DEFAULT_STATE = {
   monthly_expense: 70000,
@@ -17,14 +18,34 @@ const DEFAULT_STATE = {
   income_stop_year: 45,
 };
 
+/**
+ * Priority: URL params (shared link) → localStorage → hardcoded defaults.
+ * URL params are overlaid on top of localStorage so a shared link always
+ * reflects what the sender intended, but any prior local edits seed the rest.
+ */
+function getInitialState() {
+  const persisted = loadState();
+  return decodeURLToState(persisted ?? DEFAULT_STATE);
+}
+
 export function useCalculator() {
-  const [inputs, setInputs] = useState(() => decodeURLToState(DEFAULT_STATE));
-  const [debouncedInputs, setDebouncedInputs] = useState(() => decodeURLToState(DEFAULT_STATE));
+  const [inputs, setInputs] = useState(getInitialState);
+  const [debouncedInputs, setDebouncedInputs] = useState(getInitialState);
   const [results, setResults] = useState(null);
   const [loading] = useState(false);  // always false — calculations are synchronous
   const [error, setError] = useState(null);
   const debounceRef = useRef(null);
   const displayDebounceRef = useRef(null);
+  const saveDebounceRef = useRef(null);
+
+  // Persist inputs to localStorage (debounced 500 ms) on every change.
+  useEffect(() => {
+    if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
+    saveDebounceRef.current = setTimeout(() => {
+      saveState(inputs);
+    }, 500);
+    return () => clearTimeout(saveDebounceRef.current);
+  }, [inputs]);
 
   const calculate = useCallback((inp) => {
     try {
