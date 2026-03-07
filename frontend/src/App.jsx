@@ -12,22 +12,50 @@ import {
 import FormulaExplainer from './components/FormulaExplainer';
 import ShareBar from './components/ShareBar';
 
-function DisclaimerBanner() {
-  const [visible, setVisible] = useState(true);
-  if (!visible) return null;
+function LegalOverlay({ onClose }) {
   return (
-    <div className="bg-amber-950/60 border-b border-amber-800/50 text-amber-200 text-xs px-4 py-2 flex items-start gap-3">
-      <span className="text-base mt-0.5 shrink-0">⚠️</span>
-      <p className="flex-1 leading-relaxed">
-        <span className="font-semibold">Disclaimer:</span> This tool is for informational purposes only and does not constitute financial advice.
-        Calculations are estimates and may not reflect all real-world variables — please consult a certified financial planner before making investment decisions.
-        No data is stored; all projections are computed live in your browser.
-      </p>
-      <button
-        onClick={() => setVisible(false)}
-        className="shrink-0 text-amber-400 hover:text-amber-200 font-bold text-sm leading-none mt-0.5"
-        aria-label="Dismiss disclaimer"
-      >✕</button>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="relative bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 text-sm text-slate-300 space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-200 text-lg leading-none font-bold"
+          aria-label="Close"
+        >✕</button>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xl">⚖️</span>
+          <h2 className="text-base font-bold text-white">Legal &amp; Disclaimer</h2>
+        </div>
+
+        <div className="space-y-3 leading-relaxed">
+          <p>
+            <span className="font-semibold text-amber-300">Not financial advice.</span>{' '}
+            This tool is for informational and educational purposes only. Nothing here constitutes personalised financial, tax, or investment advice. Please consult a SEBI-registered financial planner before making any investment decisions.
+          </p>
+          <p>
+            <span className="font-semibold text-amber-300">Beta product.</span>{' '}
+            This calculator is in active development. Projections are mathematical estimates based on your inputs and simplified assumptions — they may not account for all real-world variables such as tax, market volatility, or life events.
+          </p>
+          <p>
+            <span className="font-semibold text-amber-300">Privacy.</span>{' '}
+            No data you enter is stored, transmitted, or saved anywhere. All calculations run entirely in your browser in real time.
+          </p>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="mt-2 w-full bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2 rounded-lg transition-colors text-sm"
+        >
+          Got it
+        </button>
+      </div>
     </div>
   );
 }
@@ -57,6 +85,7 @@ function FFMeaning() {
 }
 
 export default function App() {
+  const [legalOpen, setLegalOpen] = useState(false);
   const {
     inputs,
     debouncedInputs,
@@ -76,8 +105,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Disclaimer */}
-      <DisclaimerBanner />
+      {legalOpen && <LegalOverlay onClose={() => setLegalOpen(false)} />}
 
       {/* Header */}
       <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-xl">
@@ -92,7 +120,16 @@ export default function App() {
               <p className="text-xs text-slate-400">Know your number. Plan your path to financial freedom.</p>
             </div>
           </div>
-          <ShareBar inputs={inputs} results={apiResults} />
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setLegalOpen(true)}
+              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 border border-slate-700 hover:border-slate-500 px-3 py-1.5 rounded-lg transition-colors"
+              title="Legal disclaimer"
+            >
+              <span>⚖️</span> Legal
+            </button>
+            <ShareBar inputs={inputs} results={apiResults} />
+          </div>
         </div>
       </header>
 

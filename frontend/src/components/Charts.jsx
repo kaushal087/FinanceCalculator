@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import {
   ComposedChart, Area, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  ReferenceLine, ReferenceArea,
+  ReferenceLine,
 } from 'recharts';
 import { formatCompact, formatINR } from '../utils/format';
 
@@ -152,8 +152,6 @@ export function CurrentNWChart({ inputs }) {
   }, [data, r, baseExp, inflation]);
 
   // Compute min NW in the data to shade the negative zone
-  const minNW = useMemo(() => Math.min(...data.map((d) => d['Net Worth'])), [data]);
-
   if (!data.length) return null;
 
   const gap = requiredCorpus - currentNW;
@@ -168,7 +166,7 @@ export function CurrentNWChart({ inputs }) {
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Starting from {formatCompact(currentNW)} · {midRate}% return · {inflation}% inflation
-            {currentNW < 0 && <span className="text-red-400 ml-1">(Debt: compounding at {midRate}%, reduced by income surplus)</span>}
+            {currentNW < 0 && <span className="text-slate-400 ml-1">(currently in debt — income surplus will pay it down over time)</span>}
           </p>
         </div>
         <div className={`text-right rounded-xl px-4 py-2 border ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
@@ -186,8 +184,9 @@ export function CurrentNWChart({ inputs }) {
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
           <defs>
             <linearGradient id="cnwGradPos" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%"  stopColor="#818cf8" stopOpacity={0.25} />
-              <stop offset="95%" stopColor="#818cf8" stopOpacity={0.02} />
+              <stop offset="5%"  stopColor="#818cf8" stopOpacity={0.30} />
+              <stop offset="60%" stopColor="#818cf8" stopOpacity={0.08} />
+              <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
             </linearGradient>
           </defs>
 
@@ -201,19 +200,8 @@ export function CurrentNWChart({ inputs }) {
           <Tooltip content={<DualTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8', paddingTop: 8 }} />
 
-          {/* Red shade for the negative-NW zone */}
-          {minNW < 0 && (
-            <ReferenceArea
-              y1={minNW * 1.05} y2={0}
-              fill="#f87171" fillOpacity={0.06}
-              stroke="none"
-            />
-          )}
-
           {/* ₹0 baseline */}
-          <ReferenceLine y={0} stroke="#f87171" strokeDasharray="3 2" strokeOpacity={0.5}
-            label={minNW < 0 ? { value: '₹0 — debt fully paid off when line crosses here', fill: '#f87171', fontSize: 9, position: 'insideBottomLeft' } : undefined}
-          />
+          <ReferenceLine y={0} stroke="#334155" strokeDasharray="3 3" />
 
           {/* Required corpus horizontal reference */}
           <ReferenceLine
@@ -250,7 +238,7 @@ export function CurrentNWChart({ inputs }) {
         <span><span className="text-indigo-400 font-semibold">━━ Net Worth</span> — starting from your current {formatCompact(currentNW)}</span>
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted</span>
         <span><span className="text-violet-400 font-semibold">╌╌ Target</span> — required corpus to sustain lifestyle</span>
-        {currentNW < 0 && <span className="text-red-400">⚠ Red zone = net debt. NW turns positive when income surplus pays off debt.</span>}
+        {currentNW < 0 && <span className="text-slate-500">Net worth is negative today — income surplus will gradually bring it above zero</span>}
         {freedomYear != null
           ? <span className="text-yellow-400">🏁 Returns cover expenses from year {freedomYear}</span>
           : <span className="text-slate-500">Freedom not reached within {stopY}-yr horizon at current trajectory</span>
@@ -297,7 +285,7 @@ export function IncomeExpenseChart({ inputs }) {
 
     rows.push({
       year: 0,
-      'Net Worth':       Math.round(Math.max(rawCorpusForSim, 0)),
+      'Corpus Balance':  Math.round(Math.max(rawCorpusForSim, 0)),
       'Annual Income':   Math.round(annualIncome(0, inputs)),
       'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
     });
@@ -322,7 +310,7 @@ export function IncomeExpenseChart({ inputs }) {
 
       rows.push({
         year: y,
-        'Net Worth':       Math.round(nw),
+        'Corpus Balance':  Math.round(nw),
         'Annual Income':   Math.round(income + bigIncAtYear),
         // Expense line spikes in big-expense years so the dip is visible
         'Annual Expenses': Math.round(expense + bigExpAtYear),
@@ -350,11 +338,10 @@ export function IncomeExpenseChart({ inputs }) {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
-            <span>📈</span> Net Worth · Income · Expenses — {stopY}-Year Projection
+            <span>�</span> Required Corpus — How It Depletes Over {stopY} Years
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            {midRate}% return · {inflation}% inflation · income grows {inputs?.income_growth_value}
-            {inputs?.income_growth_type === 'percentage' ? '% p.a.' : '₹/yr abs'}
+            Starts at the <span className="text-blue-300 font-medium">required corpus today</span> (independent of your current net worth) · {midRate}% return · {inflation}% inflation
           </p>
         </div>
         <div className="text-right bg-blue-950/50 border border-blue-700 rounded-xl px-4 py-2">
@@ -410,9 +397,9 @@ export function IncomeExpenseChart({ inputs }) {
             />
           )}
 
-          {/* Net Worth — large area */}
+          {/* Corpus Balance — large area */}
           <Area
-            type="monotone" dataKey="Net Worth"
+            type="monotone" dataKey="Corpus Balance"
             stroke="#60a5fa" fill="url(#nwGrad)"
             strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
             isAnimationActive={false}
@@ -433,8 +420,9 @@ export function IncomeExpenseChart({ inputs }) {
       </ResponsiveContainer>
 
       <div className="flex flex-wrap gap-5 justify-center text-xs text-slate-400 pt-1 border-t border-slate-800">
-        <span><span className="text-blue-400 font-semibold">━━ Net Worth</span> — corpus depletes to ₹0 at year {stopY}</span>
-        <span><span className="text-green-400 font-semibold">━━ Annual Income</span> — earned through year {stopY}, stops after</span>
+        <span><span className="text-blue-400 font-semibold">━━ Corpus Balance</span> — starts at required corpus today, depletes to ₹0 at year {stopY}</span>
+        <span className="text-slate-600 italic">Does not use your current net worth — shows the ideal corpus trajectory</span>
+        <span><span className="text-green-400 font-semibold">━━ Annual Income</span> — earned through year {stopY}</span>
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted (spikes at big-expense years)</span>
         {crossoverYear != null && (
           <span className="text-yellow-400">🏁 Income ≥ Expenses from year {crossoverYear}</span>
