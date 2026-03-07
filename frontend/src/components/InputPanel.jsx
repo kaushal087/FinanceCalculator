@@ -24,25 +24,39 @@ const INCOME_RESET_PRESETS = [
 // ─── Expense Reset Row ────────────────────────────────────────────────────
 //
 // Percentage reference: what the expense WOULD be at resetYear with inflation
-// applied from the original base — "projected" monthly at that year.
-//   projected = baseExpense * (1 + inflation/100) ^ resetYear
+// applied from the *previous reset* (or year-0 base if none).
 //
-// So if base=1L, inf=6%, year=1 → projected=1,06,000.
-// Entering 1,06,000 shows 0%; entering 90,000 shows −15.1%.
+// With multiple resets chained:
+//   Reset yr 5: % vs (base × inf^5)
+//   Reset yr 10: % vs (yr-5 expense × inf^5)   ← not base × inf^10
+//
 // Both ₹ and % fields are editable and stay in sync.
 const ExpenseResetRow = memo(function ExpenseResetRow({
-  reset, onUpdate, onRemove, baseExpense, inflation,
+  reset, onUpdate, onRemove, baseExpense, inflation, allExpenseResets,
 }) {
   const [focusedField, setFocusedField] = useState(null); // 'amt' | 'pct' | null
   const [rawAmt, setRawAmt] = useState('');
   const [rawPct, setRawPct] = useState('');
 
-  // Inflation-adjusted projected monthly expense at this reset year
-  const projected = baseExpense > 0 && Number(reset.year) > 0
-    ? baseExpense * Math.pow(1 + (Number(inflation) || 0) / 100, Number(reset.year))
-    : baseExpense;
+  // Find the previous reset (latest reset with year < this reset's year)
+  const inf = Number(inflation) || 0;
+  const thisYear = Number(reset.year);
+  const priorResets = (allExpenseResets || []).filter(
+    (r) => r.id !== reset.id && Number(r.year) > 0 && Number(r.year) < thisYear && Number(r.monthly_expense) > 0,
+  );
+  const prevReset = priorResets.length > 0
+    ? priorResets.reduce((best, r) => Number(r.year) > Number(best.year) ? r : best)
+    : null;
 
-  // Derived percentage: relative to what inflation would have produced
+  const prevBase = prevReset ? Number(prevReset.monthly_expense) : baseExpense;
+  const yearsToGrow = prevReset ? thisYear - Number(prevReset.year) : thisYear;
+
+  // Projected = previous base grown by inflation for the gap years
+  const projected = prevBase > 0 && thisYear > 0
+    ? prevBase * Math.pow(1 + inf / 100, yearsToGrow)
+    : prevBase;
+
+  // Derived percentage: relative to what inflation would have produced from prior reset
   const derivedPct = projected > 0
     ? ((Number(reset.monthly_expense) / projected) - 1) * 100
     : 0;
@@ -136,11 +150,11 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
       {/* Divider */}
       <span className="text-slate-700 text-xs">|</span>
 
-      {/* % change — editable, relative to inflation-projected expense */}
+      {/* % change — editable, relative to previous-reset-projected expense */}
       <input
         type="text"
         inputMode="decimal"
-        title={`% vs inflation-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at yr ${reset.year}`}
+        title={`% vs ${prevReset ? `yr-${prevReset.year} reset` : 'base'} inflation-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at yr ${reset.year}`}
         className={`w-16 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-center font-semibold focus:outline-none focus:border-purple-500 ${pctColor}`}
         value={displayPct}
         onChange={(e) => handlePctChange(e.target.value)}
@@ -224,6 +238,9 @@ export default function InputPanel({
 
   // Always shows Indian-comma-formatted number (formatted live while typing too)
   const amtVal = (key) => (key in raw ? raw[key] : formatIndianNumber(inputs[key]));
+
+  const incomeDupYears  = findDuplicateYears(incomeResets ?? []);
+  const expenseDupYears = findDuplicateYears(expenseResets ?? []);
 
   return (
     <div className="card space-y-5">
@@ -327,7 +344,10 @@ export default function InputPanel({
                         key={ir.id}
                         reset={ir}
                         baseIncome={Number(inputs.monthly_income)}
+                        incomeGrowthType={inputs.income_growth_type}
+                        incomeGrowthValue={Number(inputs.income_growth_value)}
                         isDuplicateYear={incomeDupYears.has(Number(ir.year))}
+                        allIncomeResets={incomeResets ?? []}
                         onUpdate={onUpdateIncomeReset}
                         onRemove={onRemoveIncomeReset}
                       />
@@ -399,15 +419,6 @@ export default function InputPanel({
                 </div>
               )}
 
-              {/* Duplicate-year warning for expense resets */}
-              {expenseDupYears.size > 0 && (
-                <div className="flex items-center gap-2 bg-red-900/30 border border-red-700 rounded-lg px-3 py-2 text-xs text-red-300">
-                  ⚠ Year{expenseDupYears.size > 1 ? 's' : ''}{' '}
-                  {[...expenseDupYears].sort((a, b) => a - b).join(', ')}{' '}
-                  {expenseDupYears.size > 1 ? 'each have' : 'has'} more than one expense change — only the entry with the largest month value will be used. Remove duplicates to fix.
-                </div>
-              )}
-
               {/* Quick presets */}
               <div className="flex flex-wrap gap-1">
                 {EXPENSE_RESET_PRESETS.map((p) => (
@@ -435,6 +446,7 @@ export default function InputPanel({
                         reset={er}
                         baseExpense={Number(inputs.monthly_expense)}
                         inflation={Number(inputs.inflation_rate)}
+                        allExpenseResets={expenseResets}
                         onUpdate={onUpdateExpenseReset}
                         onRemove={onRemoveExpenseReset}
                       />
@@ -581,18 +593,45 @@ export default function InputPanel({
 
 // ─── Income Reset Row ─────────────────────────────────────────────────────
 //
-// Shows the new monthly income for a given year and the % change vs the
-// original monthly income at year 0.
+// ─── Income Reset Row ───────────────────────────────────────────────────────
+//
+// Percentage reference: what income WOULD be at resetYear with growth applied
+// from the *previous reset* (or year-0 base if none).
+//
+// With multiple resets chained:
+//   Reset yr 5: % vs (base × growth^5)
+//   Reset yr 10: % vs (yr-5 income × growth^5)   ← not base × growth^10
+//
 const IncomeResetRow = memo(function IncomeResetRow({
-  reset, onUpdate, onRemove, baseIncome, isDuplicateYear,
+  reset, onUpdate, onRemove, baseIncome, incomeGrowthType, incomeGrowthValue, isDuplicateYear, allIncomeResets,
 }) {
   const [focusedField, setFocusedField] = useState(null); // 'amt' | 'pct' | null
   const [rawAmt, setRawAmt] = useState('');
   const [rawPct, setRawPct] = useState('');
 
-  // % change relative to the base (year-0) monthly income
-  const derivedPct = baseIncome > 0
-    ? ((Number(reset.monthly_income) / baseIncome) - 1) * 100
+  // Find the previous reset (latest reset with year < this reset's year)
+  const thisYear = Number(reset.year);
+  const priorResets = (allIncomeResets || []).filter(
+    (r) => r.id !== reset.id && Number(r.year) > 0 && Number(r.year) < thisYear && Number(r.monthly_income) >= 0,
+  );
+  const prevReset = priorResets.length > 0
+    ? priorResets.reduce((best, r) => Number(r.year) > Number(best.year) ? r : best)
+    : null;
+
+  const prevBase = prevReset ? Number(prevReset.monthly_income) : baseIncome;
+  const yearsToGrow = prevReset ? thisYear - Number(prevReset.year) : thisYear;
+  const growthVal = Number(incomeGrowthValue) || 0;
+
+  // Projected = previous base grown for the gap years
+  const projected = prevBase > 0 && thisYear > 0
+    ? (incomeGrowthType === 'percentage'
+        ? prevBase * Math.pow(1 + growthVal / 100, yearsToGrow)
+        : prevBase + growthVal * yearsToGrow)
+    : prevBase;
+
+  // Derived percentage: relative to what growth would have produced from prior reset
+  const derivedPct = projected > 0
+    ? ((Number(reset.monthly_income) / projected) - 1) * 100
     : 0;
 
   // ── Amount field ──────────────────────────────────────────────────────
@@ -621,15 +660,15 @@ const IncomeResetRow = memo(function IncomeResetRow({
     const cleaned = val.replace(/[^0-9.\-]/g, '');
     setRawPct(cleaned);
     const n = parseFloat(cleaned);
-    if (!isNaN(n) && baseIncome > 0) {
-      const newAmt = Math.round(baseIncome * (1 + n / 100));
+    if (!isNaN(n) && projected > 0) {
+      const newAmt = Math.round(projected * (1 + n / 100));
       if (newAmt >= 0) onUpdate(reset.id, 'monthly_income', newAmt);
     }
   };
   const handlePctBlur = () => {
     const n = parseFloat(rawPct);
-    if (!isNaN(n) && baseIncome > 0) {
-      onUpdate(reset.id, 'monthly_income', Math.max(0, Math.round(baseIncome * (1 + n / 100))));
+    if (!isNaN(n) && projected > 0) {
+      onUpdate(reset.id, 'monthly_income', Math.max(0, Math.round(projected * (1 + n / 100))));
     }
     setRawPct('');
     setFocusedField(null);
@@ -650,11 +689,7 @@ const IncomeResetRow = memo(function IncomeResetRow({
       : 'text-slate-400';
 
   return (
-    <div className={`flex items-center gap-2 rounded-lg px-3 py-2 transition-colors border ${
-      isDuplicateYear
-        ? 'bg-red-900/20 border-red-700 hover:border-red-500'
-        : 'bg-slate-800/60 border-slate-700 hover:border-teal-700/50'
-    }`}>
+    <div className={`flex items-center gap-2 rounded-lg px-3 py-2 transition-colors border ${isDuplicateYear ? 'bg-red-900/20 border-red-700 hover:border-red-500' : 'bg-slate-800/60 border-slate-700 hover:border-teal-700/50'}`}>
       {/* Year */}
       <div className="flex items-center gap-1 shrink-0">
         <span className="text-slate-500 text-xs">Yr</span>
@@ -689,11 +724,11 @@ const IncomeResetRow = memo(function IncomeResetRow({
       {/* Divider */}
       <span className="text-slate-700 text-xs">|</span>
 
-      {/* % change vs base income */}
+      {/* % change vs previous-reset-projected income */}
       <input
         type="text"
         inputMode="decimal"
-        title={`% vs base income ₹${Math.round(baseIncome).toLocaleString('en-IN')}/mo`}
+        title={`% vs ${prevReset ? `yr-${prevReset.year} reset` : 'base'} growth-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at yr ${reset.year}`}
         className={`w-16 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-center font-semibold focus:outline-none focus:border-teal-500 ${pctColor}`}
         value={displayPct}
         onChange={(e) => handlePctChange(e.target.value)}

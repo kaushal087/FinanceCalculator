@@ -1,7 +1,72 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { calculateAll } from '../utils/calculateAll';
 import { decodeURLToState } from '../utils/url';
 import { saveState, loadState } from '../utils/storage';
+import {
+  annualExpenseWithResets,
+  annualIncomeWithResets,
+  pvOfBigExpenses,
+  pvOfBigIncomes,
+  safeCorpus,
+} from '../utils/calc';
+
+// ─── Pure JS calculator (replaces Flask backend) ──────────────────────────
+
+function calculateCorpus(inputs, returnRate) {
+  const r       = returnRate / 100;
+  const inf     = Number(inputs.inflation_rate);
+  const stopY   = Number(inputs.income_stop_year ?? 30);
+  const baseExp = Number(inputs.monthly_expense);
+
+  let rawCorpus    = 0;
+  let crossoverYear = null;
+
+  for (let y = 1; y <= stopY; y++) {
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
+    const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
+    rawCorpus += (exp - inc) / Math.pow(1 + r, y);
+    if (crossoverYear === null && inc >= exp) crossoverYear = y;
+  }
+
+  const baseCorpus  = Math.max(rawCorpus, 0);
+  const bigExpPv    = pvOfBigExpenses(inputs.big_expenses ?? [], returnRate);
+  const bigIncPv    = pvOfBigIncomes(inputs.big_incomes  ?? [], returnRate);
+  const totalCorpus = Math.max(baseCorpus + bigExpPv - bigIncPv, 0);
+
+  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets);
+  const annualIncY0 = annualIncomeWithResets(0, inputs, inputs.income_resets);
+  const netExpY0    = annualExpY0 - annualIncY0;
+  const realReturn  = returnRate - inf;
+
+  const viability =
+    netExpY0 <= 0  ? 'Income covers expenses from start' :
+    realReturn > 0 ? 'Viable'                            :
+                     'Not viable (return < inflation)';
+
+  return {
+    return_rate:       returnRate,
+    inflation_rate:    inf,
+    real_return:       realReturn,
+    annual_expense_y0: annualExpY0,
+    annual_income_y0:  annualIncY0,
+    net_expense_y0:    netExpY0,
+    base_corpus:       baseCorpus,
+    big_expense_pv:    bigExpPv,
+    big_income_pv:     bigIncPv,
+    total_corpus:      totalCorpus,
+    safe_corpus:       safeCorpus(totalCorpus),
+    viability,
+    crossover_year:    crossoverYear,
+  };
+}
+
+function runCalculations(inp) {
+  const returnRate = Number(inp.return_rate);
+  return {
+    results:     { [String(returnRate)]: calculateCorpus(inp, returnRate) },
+    projection:  [],
+    sensitivity: {},
+  };
+}
 
 const DEFAULT_STATE = {
   monthly_expense: 70000,
@@ -57,12 +122,15 @@ export function useCalculator() {
   }, [inputs]);
 
   const calculate = useCallback((inp) => {
+    setLoading(true);
+    setError(null);
     try {
-      const data = calculateAll(inp);
+      const data = runCalculations(inp);
       setResults(data);
-      setError(null);
     } catch (e) {
       setError(e.message || 'Calculation failed');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -152,18 +220,26 @@ export function useCalculator() {
   }, []);
 
   const addIncomeReset = useCallback((preset) => {
-    setInputs((prev) => ({
-      ...prev,
-      income_resets: [
-        ...(prev.income_resets ?? []),
-        {
-          id:             Date.now(),
-          label:          preset?.label          ?? '',
-          year:           preset?.year           ?? 5,
-          monthly_income: preset?.monthly_income ?? Math.round(Number(prev.monthly_income) * 0.8),
-        },
-      ],
-    }));
+    setInputs((prev) => {
+      const defaultYear = preset?.year ?? 5;
+      const base = Number(prev.monthly_income);
+      const growthVal = Number(prev.income_growth_value);
+      const projectedAtYear = prev.income_growth_type === 'percentage'
+        ? base * Math.pow(1 + growthVal / 100, defaultYear)
+        : base + growthVal * defaultYear;
+      return {
+        ...prev,
+        income_resets: [
+          ...(prev.income_resets ?? []),
+          {
+            id:             Date.now(),
+            label:          preset?.label          ?? '',
+            year:           defaultYear,
+            monthly_income: preset?.monthly_income ?? Math.round(projectedAtYear * 0.8),
+          },
+        ],
+      };
+    });
   }, []);
 
   const updateIncomeReset = useCallback((id, field, value) => {
