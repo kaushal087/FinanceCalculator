@@ -28,23 +28,22 @@ export default function InputPanel({ inputs, updateInput }) {
         <span className="text-blue-400">⚙</span> Your Financial Profile
       </h2>
 
-      {/* Monthly Expense */}
+      {/* Current Net Worth */}
       <div>
-        <label className="label">Monthly Expense</label>
+        <label className="label">Current Net Worth</label>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
             type="number"
             className="input-field"
-            value={numVal('monthly_expense')}
-            onChange={(e) => numChange('monthly_expense', e.target.value)}
-            onBlur={() => numBlur('monthly_expense')}
-            min={0}
-            step={5000}
-            placeholder="1,00,000"
+            value={numVal('current_networth')}
+            onChange={(e) => numChange('current_networth', e.target.value)}
+            onBlur={() => numBlur('current_networth')}
+            step={100000}
+            placeholder="0"
           />
         </div>
-        <p className="text-xs text-slate-500 mt-1">Default ₹1,00,000/month</p>
+        <p className="text-xs text-slate-500 mt-1">Total savings, investments &amp; assets today (negative if in debt)</p>
       </div>
 
       {/* Monthly Income */}
@@ -65,22 +64,23 @@ export default function InputPanel({ inputs, updateInput }) {
         </div>
       </div>
 
-      {/* Current Net Worth */}
+      {/* Monthly Expense */}
       <div>
-        <label className="label">Current Net Worth</label>
+        <label className="label">Monthly Expense</label>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
             type="number"
             className="input-field"
-            value={numVal('current_networth')}
-            onChange={(e) => numChange('current_networth', e.target.value)}
-            onBlur={() => numBlur('current_networth')}
-            step={100000}
-            placeholder="0"
+            value={numVal('monthly_expense')}
+            onChange={(e) => numChange('monthly_expense', e.target.value)}
+            onBlur={() => numBlur('monthly_expense')}
+            min={0}
+            step={5000}
+            placeholder="1,00,000"
           />
         </div>
-        <p className="text-xs text-slate-500 mt-1">Your total savings, investments &amp; assets today (can be negative)</p>
+        <p className="text-xs text-slate-500 mt-1">Default ₹1,00,000/month</p>
       </div>
 
       {/* Income Growth */}

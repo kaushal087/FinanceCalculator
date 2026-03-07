@@ -28,7 +28,7 @@ function buildSummaryText(inputs, results) {
 
 export default function ShareBar({ inputs, results }) {
   const [copied, setCopied] = useState(false);
-  const [waCopied, setWaCopied] = useState(false);
+  const [summaryCopied, setSummaryCopied] = useState(false);
 
   const handleCopyURL = () => {
     const url = encodeStateToURL(inputs);
@@ -39,11 +39,11 @@ export default function ShareBar({ inputs, results }) {
     });
   };
 
-  const handleWhatsApp = () => {
+  const handleCopySummary = () => {
     const text = buildSummaryText(inputs, results);
     navigator.clipboard.writeText(text).then(() => {
-      setWaCopied(true);
-      setTimeout(() => setWaCopied(false), 2000);
+      setSummaryCopied(true);
+      setTimeout(() => setSummaryCopied(false), 2000);
     });
   };
 
@@ -58,12 +58,12 @@ export default function ShareBar({ inputs, results }) {
         {copied ? 'URL Copied!' : 'Share URL'}
       </button>
       <button
-        onClick={handleWhatsApp}
-        className="flex items-center gap-1.5 bg-green-800 hover:bg-green-700 text-white font-medium px-4 py-2 rounded-lg text-xs transition-colors"
-        title="Copy WhatsApp-friendly summary"
+        onClick={handleCopySummary}
+        className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white font-medium px-4 py-2 rounded-lg text-xs transition-colors"
+        title="Copy a plain-text summary of your results"
       >
-        <span>📱</span>
-        {waCopied ? 'Copied for WhatsApp!' : 'WhatsApp Summary'}
+        <span>📋</span>
+        {summaryCopied ? 'Copied!' : 'Copy Summary'}
       </button>
     </div>
   );

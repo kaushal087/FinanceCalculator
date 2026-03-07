@@ -12,8 +12,8 @@ const DEFAULT_STATE = {
   current_networth: 0,
   big_expenses: [],
   big_incomes: [],
-  projection_years: 30,
-  income_stop_year: 30,
+  projection_years: 45,
+  income_stop_year: 45,
 };
 
 export function useCalculator() {
