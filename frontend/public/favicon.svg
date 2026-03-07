@@ -1,13 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1e293b"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <!-- Gold gradient for rupee symbol -->
+    <linearGradient id="goldBody" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%"   stop-color="#fffbd0"/>
+      <stop offset="12%"  stop-color="#ffe066"/>
+      <stop offset="30%"  stop-color="#f0a500"/>
+      <stop offset="52%"  stop-color="#c87800"/>
+      <stop offset="75%"  stop-color="#a05c00"/>
+      <stop offset="100%" stop-color="#d4a017"/>
+    </linearGradient>
+
+    <!-- Gold gradient for circle stroke -->
+    <linearGradient id="goldCircle" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#ffe066"/>
+      <stop offset="50%"  stop-color="#f0a500"/>
+      <stop offset="100%" stop-color="#c87800"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Golden circle border - thick stroke, transparent fill -->
+  <circle cx="100" cy="100" r="90" fill="none"
+      stroke="url(#goldCircle)"
+      stroke-width="7"/>
+
+  <!-- ₹ symbol — golden -->
   <text
-    x="50%"
-    y="54%"
-    dominant-baseline="middle"
+    x="100" y="140"
     text-anchor="middle"
-    font-family="system-ui, -apple-system, sans-serif"
-    font-size="40"
-    font-weight="700"
-    fill="#38bdf8"
+    font-family="'Noto Sans', 'Arial Unicode MS', Arial, sans-serif"
+    font-size="130"
+    font-weight="900"
+    fill="url(#goldBody)"
   >₹</text>
 </svg>
