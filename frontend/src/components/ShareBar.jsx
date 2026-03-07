@@ -4,24 +4,55 @@ import { formatINR, formatCompact } from '../utils/format';
 
 function buildSummaryText(inputs, results) {
   if (!results) return '';
+
+  // results is keyed by return rate string e.g. { "8": { ... } }
   const entries = Object.entries(results).sort((a, b) => Number(a[0]) - Number(b[0]));
-  const r12 = results['12'] || entries[0]?.[1];
+  if (entries.length === 0) return '';
+
+  // Use the first (and usually only) computed scenario
+  const [, data] = entries[0];
+
+  const incomeGrowthLabel =
+    inputs.income_growth_type === 'percentage'
+      ? `${inputs.income_growth_value}% per year (compounded)`
+      : `₹${Number(inputs.income_growth_value * 12).toLocaleString('en-IN')} per year (salary hike)`;
+
   const lines = [
-    '📊 Financial Freedom Calculator',
+    '💰 Financial Freedom Calculator — My Numbers',
+    '─'.repeat(44),
     '',
-    `Monthly Expense: ₹${Number(inputs.monthly_expense).toLocaleString('en-IN')}`,
-    `Monthly Income:  ₹${Number(inputs.monthly_income).toLocaleString('en-IN')}`,
-    `Income Growth: ${inputs.income_growth_value}${inputs.income_growth_type === 'percentage' ? '%' : ' ₹'}/yr`,
-    `Inflation: ${inputs.inflation_rate}%`,
+    '📥 Inputs',
+    `  Monthly Expense:       ₹${Number(inputs.monthly_expense).toLocaleString('en-IN')}`,
+    `  Monthly Income:        ₹${Number(inputs.monthly_income).toLocaleString('en-IN')}`,
+    `  Income Growth:         ${incomeGrowthLabel}`,
+    `  Investment Return:     ${data.return_rate}%`,
+    `  Inflation Rate:        ${data.inflation_rate}%`,
+    `  Real Return:           ${data.real_return}% (return − inflation)`,
+    `  Planning Horizon:      ${inputs.income_stop_year} years`,
+    inputs.current_networth
+      ? `  Current Net Worth:     ₹${Number(inputs.current_networth).toLocaleString('en-IN')}`
+      : null,
     '',
-    '🎯 Required Corpus:',
-    ...entries.map(
-      ([k, v]) =>
-        `  @${k}% return → ${formatCompact(v.total_corpus)} (safe: ${formatCompact(v.safe_corpus)})`
-    ),
+    '🎯 Results',
+    `  Annual Expense (today):  ₹${Number(data.annual_expense_y0).toLocaleString('en-IN')}`,
+    `  Annual Income (today):   ₹${Number(data.annual_income_y0).toLocaleString('en-IN')}`,
+    `  Net Annual Outflow:      ₹${Number(data.net_expense_y0).toLocaleString('en-IN')}`,
+    data.big_expense_pv > 0
+      ? `  Big Expenses (PV):       ${formatCompact(data.big_expense_pv)}`
+      : null,
+    data.big_income_pv > 0
+      ? `  Windfall Income (PV):    ${formatCompact(data.big_income_pv)}`
+      : null,
+    `  Required Corpus:         ${formatINR(data.total_corpus)}`,
+    `  Safe Corpus (+20%):      ${formatINR(data.safe_corpus)}`,
+    `  Status:                  ${data.viability}`,
+    data.crossover_year
+      ? `  Income Crossover:        Year ${data.crossover_year} (income ≥ expenses)`
+      : '  Income Crossover:        Never (income never catches up)',
     '',
-    r12?.crossover_year ? `🏁 Income covers expenses from Year ${r12.crossover_year}` : '',
-  ].filter((l) => l !== undefined);
+    '─'.repeat(44),
+    'Calculated at https://proud-pond-050920900.1.azurestaticapps.net',
+  ].filter((l) => l !== null);
 
   return lines.join('\n');
 }
