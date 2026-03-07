@@ -575,6 +575,101 @@ describe('financialFreedomYear', () => {
   });
 });
 
+// ─── 11b. financialFreedomYear — real-rate (Gordon Growth) fix ────────────
+//
+// The freedom condition is NW * (r - inf) >= expense, NOT NW * r >= expense.
+// Expenses grow with inflation each year, so only the *real* return above
+// inflation can sustainably fund them in perpetuity.
+//
+// Example (r=8%, inf=6%, expense=₹70k/month):
+//   Nominal threshold: NW = expense_y1 / r    = 8.9L / 0.08 = 1.11 Cr  ← WRONG
+//   Real threshold:    NW = expense_y1 / 0.02 = 8.9L / 0.02 = 4.45 Cr  ← CORRECT
+
+describe('financialFreedomYear — real-rate fix', () => {
+  it('corpus satisfying nominal check (NW*r>=exp) but NOT real-rate check (NW*(r-inf)>=exp) does NOT trigger freedom', () => {
+    // r=8%, inf=6%, realR=2%
+    // Expense at year 1 = 70000*12*1.06 = 890,400
+    // Nominal threshold = 890400/0.08 = 11,130,000  (old wrong formula)
+    // Real threshold    = 890400/0.02 = 44,520,000  (correct formula)
+    // NW = 15,000,000 passes nominal but fails real → must NOT give freedom year 1
+    const inputs = { ...BASE, current_networth: 15_000_000, income_stop_year: 30 };
+    const rows = simulateNetWorth(inputs, 8);
+    const fy = financialFreedomYear(rows, 8, 70_000, 6);
+    // With the old formula this would be year 1. With the correct formula it must not be year 1.
+    expect(fy).not.toBe(1);
+  });
+
+  it('corpus just above real-rate threshold triggers freedom at year 1', () => {
+    // r=10%, inf=6%, realR=4%
+    // Expense year 1 = 70000*12*1.06 = 890,400
+    // Real threshold = 890400/0.04 = 22,260,000
+    // NW = 23,000,000 → 23M * 0.04 = 920,000 >= 890,400 → freedom at year 1
+    const inputs = { ...BASE, current_networth: 23_000_000, income_stop_year: 30 };
+    const rows = simulateNetWorth(inputs, 10);
+    const fy = financialFreedomYear(rows, 10, 70_000, 6);
+    expect(fy).toBe(1);
+  });
+
+  it('corpus just below real-rate threshold does NOT trigger freedom at year 1', () => {
+    // r=10%, inf=6%, realR=4%
+    // Expense at year 1 = 70000*12*1.06 = 890,400; Real threshold = 890400/0.04 = 22,260,000
+    // BUT simulateNetWorth also adds income surplus each year, so NW_y1 > NW_y0.
+    // income_y1 = 1,200,000 * 1.08 = 1,296,000; expense_y1 = 890,400
+    // NW_y1 = NW_y0 * 1.10 + (1,296,000 - 890,400) = NW_y0 * 1.10 + 405,600
+    // For NW_y1 < 22,260,000: NW_y0 < (22,260,000 - 405,600) / 1.10 ≈ 19,867,636
+    // Use NW_y0 = 10,000,000 → NW_y1 ≈ 11,405,600 → 11.4M * 0.04 = 456k < 890k → no year-1 freedom
+    const inputs = { ...BASE, current_networth: 10_000_000, income_stop_year: 30 };
+    const rows = simulateNetWorth(inputs, 10);
+    const fy = financialFreedomYear(rows, 10, 70_000, 6);
+    expect(fy).not.toBe(1);
+  });
+
+  it('returns null when real return rate is zero (r == inflation)', () => {
+    // r=6%, inf=6% → realR=0 → corpus returns can never outpace inflation → null
+    const inputs = { ...BASE, current_networth: 500_000_000, income_stop_year: 30 };
+    const rows = simulateNetWorth(inputs, 6);
+    const fy = financialFreedomYear(rows, 6, 70_000, 6);
+    expect(fy).toBeNull();
+  });
+
+  it('returns null when real return rate is negative (r < inflation)', () => {
+    // r=4%, inf=6% → realR=-2% → corpus shrinks in real terms → null
+    const inputs = { ...BASE, current_networth: 500_000_000, income_stop_year: 30 };
+    const rows = simulateNetWorth(inputs, 4);
+    const fy = financialFreedomYear(rows, 4, 70_000, 6);
+    expect(fy).toBeNull();
+  });
+
+  it('real-rate threshold requires ~4x more corpus than nominal threshold at r=8% inf=6%', () => {
+    // realR/r = 2%/8% = 0.25 → real threshold is 4x the nominal threshold
+    // Corpus satisfying nominal (NW*0.08>=exp) but not real (NW*0.02<exp)
+    // should give a later freedom year (or null) vs a corpus satisfying real check
+    const nominalInputs = { ...BASE, current_networth: 12_000_000, income_stop_year: 30 };
+    const realInputs    = { ...BASE, current_networth: 50_000_000, income_stop_year: 30 };
+    const nomRows  = simulateNetWorth(nominalInputs, 8);
+    const realRows = simulateNetWorth(realInputs, 8);
+    const fyNominal = financialFreedomYear(nomRows, 8, 70_000, 6);
+    const fyReal    = financialFreedomYear(realRows, 8, 70_000, 6);
+    // Smaller corpus (only passes nominal check) should have a later or no freedom year
+    if (fyNominal !== null && fyReal !== null) {
+      expect(fyReal).toBeLessThan(fyNominal);
+    } else {
+      // nominalInputs may never reach freedom (correct — it shouldn't with just 1.2Cr)
+      expect(fyReal).not.toBeNull();
+    }
+  });
+
+  it('returns null when NW is negative (debt, no freedom possible)', () => {
+    // Negative NW cannot generate returns to cover expenses
+    const inputs = { ...BASE, current_networth: -5_000_000, income_stop_year: 5 };
+    const rows = simulateNetWorth(inputs, 8);
+    // Build rows that never go positive in 5 years with high expenses and no income
+    const highExpRows = rows.map(r => ({ ...r, nw: r.nw < 0 ? r.nw : -1 }));
+    const fy = financialFreedomYear(highExpRows, 8, 70_000, 6);
+    expect(fy).toBeNull();
+  });
+});
+
 // ─── 12. incomeCrossoverYear ─────────────────────────────────────────────
 
 describe('incomeCrossoverYear', () => {
