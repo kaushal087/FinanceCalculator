@@ -48,7 +48,7 @@ export default function LoginGate({ children }) {
         {/* Logo / Title */}
         <div className="text-center space-y-1">
           <div className="text-4xl">💰</div>
-          <h1 className="text-xl font-bold text-white">Financial Freedom Calculator</h1>
+          <h1 className="text-xl font-bold text-white">Finance Calculator</h1>
           <p className="text-xs text-slate-400">Private beta — enter your access code to continue</p>
         </div>
 
