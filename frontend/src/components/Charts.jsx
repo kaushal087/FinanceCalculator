@@ -69,6 +69,36 @@ function calcRequiredCorpus(inputs, returnRate, overrideInflation) {
   return Math.max(calcRequiredCorpusRaw(inputs, returnRate, overrideInflation), 0);
 }
 
+/**
+ * Expense-only corpus: PV of ALL future expenses (no income subtracted).
+ * This answers: "how much money do I need TODAY so that, drawing down
+ * expenses each year (with corpus compounding at returnRate), the balance
+ * reaches exactly ₹0 at the end of the horizon?"
+ *
+ * Formula: Σ expense_y / (1+r)^y  for y = 1..stopY
+ * Big expenses are included; big incomes are NOT (income-independent by design).
+ * Result is always ≥ 0.
+ */
+function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
+  const inf  = overrideInflation ?? Number(inputs.inflation_rate);
+  const r    = returnRate / 100;
+  const stopY  = Number(inputs.income_stop_year ?? 30);
+  const baseExp = Number(inputs.monthly_expense);
+
+  let corpus = 0;
+  for (let y = 1; y <= stopY; y++) {
+    corpus += annualExpense(y, baseExp, inf) / Math.pow(1 + r, y);
+  }
+
+  // PV of one-off big expenses (they ARE expenses, so included)
+  (inputs.big_expenses || []).forEach((be) => {
+    const beYear = Number(be.year);
+    if (beYear >= 1) corpus += Number(be.amount) / Math.pow(1 + r, beYear);
+  });
+
+  return corpus; // always > 0
+}
+
 // ─── Shared UI ───────────────────────────────────────────────────────────
 
 function DualTooltip({ active, payload, label }) {
@@ -94,8 +124,10 @@ export function CurrentNWChart({ inputs }) {
   const inflation = Number(inputs?.inflation_rate ?? 6);
   const currentNW = Number(inputs?.current_networth ?? 0);
 
+  // Expense-only corpus: how much you need to fund ALL future expenses from corpus alone
+  // (independent of income — income is shown separately on the chart)
   const requiredCorpus = useMemo(
-    () => (inputs ? calcRequiredCorpus(inputs, midRate) : 0),
+    () => (inputs ? calcExpenseOnlyCorpus(inputs, midRate) : 0),
     [inputs, midRate],
   );
 
@@ -175,21 +207,13 @@ export function CurrentNWChart({ inputs }) {
             {formatCompact(requiredCorpus)}
           </p>
           <p className="text-xs text-slate-400">
-            {isAboveRequired ? '✓ You already have enough' : `Short by ${formatCompact(gap)}`}
+            {isAboveRequired ? '✓ Enough to cover all expenses' : `Short by ${formatCompact(gap)}`}
           </p>
         </div>
       </div>
 
       <ResponsiveContainer width="100%" height={340}>
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
-          <defs>
-            <linearGradient id="cnwGradPos" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%"  stopColor="#818cf8" stopOpacity={0.30} />
-              <stop offset="60%" stopColor="#818cf8" stopOpacity={0.08} />
-              <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
           <YAxis tickFormatter={formatCompact} tick={{ fill: '#94a3b8', fontSize: 11 }} width={80} />
           <XAxis
@@ -203,14 +227,6 @@ export function CurrentNWChart({ inputs }) {
           {/* ₹0 baseline */}
           <ReferenceLine y={0} stroke="#334155" strokeDasharray="3 3" />
 
-          {/* Required corpus horizontal reference */}
-          <ReferenceLine
-            y={requiredCorpus}
-            stroke="#a78bfa"
-            strokeDasharray="6 3"
-            label={{ value: `Target: ${formatCompact(requiredCorpus)}`, fill: '#a78bfa', fontSize: 10, position: 'insideTopRight' }}
-          />
-
           {/* Financial freedom crossover */}
           {freedomYear != null && (
             <ReferenceLine
@@ -220,9 +236,9 @@ export function CurrentNWChart({ inputs }) {
             />
           )}
 
-          <Area
+          <Line
             type="monotone" dataKey="Net Worth"
-            stroke="#818cf8" fill="url(#cnwGradPos)"
+            stroke="#818cf8"
             strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
             isAnimationActive={false}
           />
@@ -237,7 +253,6 @@ export function CurrentNWChart({ inputs }) {
       <div className="flex flex-wrap gap-5 justify-center text-xs text-slate-400 pt-1 border-t border-slate-800">
         <span><span className="text-indigo-400 font-semibold">━━ Net Worth</span> — starting from your current {formatCompact(currentNW)}</span>
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted</span>
-        <span><span className="text-violet-400 font-semibold">╌╌ Target</span> — required corpus to sustain lifestyle</span>
         {currentNW < 0 && <span className="text-slate-500">Net worth is negative today — income surplus will gradually bring it above zero</span>}
         {freedomYear != null
           ? <span className="text-yellow-400">🏁 Returns cover expenses from year {freedomYear}</span>
@@ -248,7 +263,11 @@ export function CurrentNWChart({ inputs }) {
   );
 }
 
-// ─── Chart 3 (rendered last): Net Worth · Income · Expense Projection ─────
+// ─── Chart 3 (rendered last): Expense-Only Corpus Depletion ──────────────
+// Idea: start with the lump-sum needed to fund EVERY expense from corpus alone
+// (income is completely ignored). The corpus compounds at the return rate and
+// is drawn down by inflation-adjusted expenses each year. It reaches ≈₹0 at
+// year N by construction. It can NEVER go negative.
 export function IncomeExpenseChart({ inputs }) {
   const stopY    = Number(inputs?.income_stop_year ?? 30);
   const midRate  = Number(inputs?.return_rate ?? 8);
@@ -256,14 +275,9 @@ export function IncomeExpenseChart({ inputs }) {
   const baseExp  = Number(inputs?.monthly_expense ?? 0);
   const inflation = Number(inputs?.inflation_rate ?? 6);
 
+  // Expense-only corpus: Σ expense_y / (1+r)^y — no income dependency
   const requiredCorpus = useMemo(
-    () => (inputs ? calcRequiredCorpus(inputs, midRate) : 0),
-    [inputs, midRate],
-  );
-
-  // Raw (possibly negative) corpus used in simulation so that nw → 0 at stopY
-  const rawCorpusForSim = useMemo(
-    () => (inputs ? calcRequiredCorpusRaw(inputs, midRate) : 0),
+    () => (inputs ? calcExpenseOnlyCorpus(inputs, midRate) : 0),
     [inputs, midRate],
   );
 
@@ -271,64 +285,38 @@ export function IncomeExpenseChart({ inputs }) {
     if (!inputs) return [];
     const rows = [];
 
-    // Build year-keyed maps for fast lookup
+    // Build year-keyed map for big expenses only (big incomes excluded — income-independent)
     const bigExpMap = {};
     (inputs.big_expenses || []).forEach((be) => {
       const y = Number(be.year);
       bigExpMap[y] = (bigExpMap[y] || 0) + Number(be.amount);
     });
-    const bigIncMap = {};
-    (inputs.big_incomes || []).forEach((bi) => {
-      const y = Number(bi.year);
-      bigIncMap[y] = (bigIncMap[y] || 0) + Number(bi.amount);
-    });
 
     rows.push({
       year: 0,
-      'Corpus Balance':  Math.round(Math.max(rawCorpusForSim, 0)),
-      'Annual Income':   Math.round(annualIncome(0, inputs)),
+      'Corpus Balance':  Math.round(requiredCorpus),
       'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
     });
 
-    // Floor at 0: if rawCorpus < 0 (income > expenses), no corpus needed.
-    // Starting nw at 0 ensures it never compounds from a negative base.
-    let nw = Math.max(rawCorpusForSim, 0);
+    // Simulation: corpus compounds, expenses are withdrawn each year.
+    // Income is NOT added — this chart shows the pure expense-funded corpus.
+    // Result: corpus reaches exactly ₹0 at year stopY (by DCF construction).
+    let nw = requiredCorpus;
     for (let y = 1; y <= stopY; y++) {
-      // Expense at year y is inflation-adjusted from previous year's base (compounding)
       const expense      = annualExpense(y, baseExp, inflation);
-      const income       = annualIncome(y, inputs);
       const bigExpAtYear = bigExpMap[y] || 0;
-      const bigIncAtYear = bigIncMap[y] || 0;
 
-      // Net worth: compounds previous year's net worth, applies all income
-      // (regular + big), subtracts expenses and big expenses
-      // No clamp — if corpus goes negative mid-path (e.g. big expense year) it should
-      // recover via investment returns + income, exactly as the DCF math expects.
-      // Clamping at 0 was causing a false rebound: after hitting 0 the income surplus
-      // would create a phantom positive NW growth.
-      nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
+      // corpus grows by return, then expenses (regular + big) are withdrawn
+      nw = nw * (1 + r) - expense - bigExpAtYear;
 
       rows.push({
         year: y,
         'Corpus Balance':  Math.round(nw),
-        'Annual Income':   Math.round(income + bigIncAtYear),
-        // Expense line spikes in big-expense years so the dip is visible
         'Annual Expenses': Math.round(expense + bigExpAtYear),
       });
     }
     return rows;
-  }, [inputs, rawCorpusForSim, r, stopY, baseExp, inflation]);
-
-  // Crossover = first year when regular (non-big) income >= regular (non-big) expense.
-  // Use separate calc so a big-expense spike doesn't mask a real crossover year.
-  const crossoverYear = useMemo(() => {
-    for (let y = 1; y <= stopY + 1; y++) {
-      const inc = annualIncome(y, inputs);
-      const exp = annualExpense(y, baseExp, inflation);
-      if (inc >= exp) return y;
-    }
-    return null;
-  }, [inputs, stopY, baseExp, inflation]);
+  }, [inputs, requiredCorpus, r, stopY, baseExp, inflation]);
 
   if (!data.length) return null;
 
@@ -338,16 +326,16 @@ export function IncomeExpenseChart({ inputs }) {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
-            <span>�</span> Required Corpus — How It Depletes Over {stopY} Years
+            <span>📉</span> Expense-Only Corpus — Full Depletion Over {stopY} Years
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Starts at the <span className="text-blue-300 font-medium">required corpus today</span> (independent of your current net worth) · {midRate}% return · {inflation}% inflation
+            Purely expense-driven. No income considered. Corpus compounds at {midRate}% and is drawn down by inflation-adjusted expenses · ends at ₹0 at year {stopY}.
           </p>
         </div>
         <div className="text-right bg-blue-950/50 border border-blue-700 rounded-xl px-4 py-2">
           <p className="text-xs text-slate-400">Required Corpus Today</p>
           <p className="text-3xl font-extrabold text-blue-400 leading-tight">{formatCompact(requiredCorpus)}</p>
-          <p className="text-xs text-slate-400">net worth → ₹0 exactly at year {stopY}</p>
+          <p className="text-xs text-slate-400">corpus → ₹0 at year {stopY} (expense-only)</p>
         </div>
       </div>
 
@@ -379,7 +367,7 @@ export function IncomeExpenseChart({ inputs }) {
           {/* ₹0 baseline */}
           <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
 
-          {/* Income-stops / horizon year */}
+          {/* Horizon year — corpus reaches ₹0 here */}
           <ReferenceLine
             x={stopY}
             stroke="#f87171" strokeDasharray="5 3"
@@ -387,27 +375,11 @@ export function IncomeExpenseChart({ inputs }) {
                      fontSize: 10, position: 'insideTopLeft' }}
           />
 
-          {/* Freedom crossover year */}
-          {crossoverYear != null && (
-            <ReferenceLine
-              x={crossoverYear}
-              stroke="#fbbf24" strokeDasharray="4 2"
-              label={{ value: `Freedom Yr ${crossoverYear}`, fill: '#fbbf24',
-                       fontSize: 10, position: 'insideTopRight' }}
-            />
-          )}
-
           {/* Corpus Balance — large area */}
           <Area
             type="monotone" dataKey="Corpus Balance"
             stroke="#60a5fa" fill="url(#nwGrad)"
             strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
-            isAnimationActive={false}
-          />
-          {/* Annual Income */}
-          <Line
-            type="monotone" dataKey="Annual Income"
-            stroke="#34d399" strokeWidth={2} dot={false}
             isAnimationActive={false}
           />
           {/* Annual Expenses */}
@@ -420,13 +392,9 @@ export function IncomeExpenseChart({ inputs }) {
       </ResponsiveContainer>
 
       <div className="flex flex-wrap gap-5 justify-center text-xs text-slate-400 pt-1 border-t border-slate-800">
-        <span><span className="text-blue-400 font-semibold">━━ Corpus Balance</span> — starts at required corpus today, depletes to ₹0 at year {stopY}</span>
-        <span className="text-slate-600 italic">Does not use your current net worth — shows the ideal corpus trajectory</span>
-        <span><span className="text-green-400 font-semibold">━━ Annual Income</span> — earned through year {stopY}</span>
+        <span><span className="text-blue-400 font-semibold">━━ Corpus Balance</span> — starts at expense-only corpus, depletes to ₹0 at year {stopY}</span>
+        <span className="text-slate-600 italic">Income-independent — shows how much corpus you need to fund all expenses without any salary</span>
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted (spikes at big-expense years)</span>
-        {crossoverYear != null && (
-          <span className="text-yellow-400">🏁 Income ≥ Expenses from year {crossoverYear}</span>
-        )}
       </div>
     </div>
   );
