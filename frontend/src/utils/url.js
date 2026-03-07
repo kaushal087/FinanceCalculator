@@ -31,6 +31,9 @@ export function encodeStateToURL(state) {
   if (state.expense_resets && state.expense_resets.length > 0) {
     params.set('er', JSON.stringify(state.expense_resets));
   }
+  if (state.income_resets && state.income_resets.length > 0) {
+    params.set('ir', JSON.stringify(state.income_resets));
+  }
   return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
 }
 
@@ -52,6 +55,9 @@ export function decodeURLToState(defaults) {
   }
   if (params.get('er')) {
     try { state.expense_resets = JSON.parse(params.get('er')); } catch {}
+  }
+  if (params.get('ir')) {
+    try { state.income_resets = JSON.parse(params.get('ir')); } catch {}
   }
   return state;
 }
