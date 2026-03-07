@@ -9,6 +9,7 @@ const DEFAULT_STATE = {
   income_growth_value: 8,
   inflation_rate: 6,
   return_rate: 8,
+  current_networth: 0,
   big_expenses: [],
   big_incomes: [],
   projection_years: 30,

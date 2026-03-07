@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import {
   ComposedChart, Area, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  ReferenceLine,
+  ReferenceLine, ReferenceArea,
 } from 'recharts';
 import { formatCompact, formatINR } from '../utils/format';
 
@@ -85,7 +85,164 @@ function DualTooltip({ active, payload, label }) {
   );
 }
 
-// ─── Chart 1: Net Worth · Income · Expense Projection ────────────────────
+// ─── Chart 1: Current Net Worth vs Expenses ───────────────────────────────
+export function CurrentNWChart({ inputs }) {
+  const stopY     = Number(inputs?.income_stop_year ?? 30);
+  const midRate   = Number(inputs?.return_rate ?? 8);
+  const r         = midRate / 100;
+  const baseExp   = Number(inputs?.monthly_expense ?? 0);
+  const inflation = Number(inputs?.inflation_rate ?? 6);
+  const currentNW = Number(inputs?.current_networth ?? 0);
+
+  const requiredCorpus = useMemo(
+    () => (inputs ? calcRequiredCorpus(inputs, midRate) : 0),
+    [inputs, midRate],
+  );
+
+  const data = useMemo(() => {
+    if (!inputs) return [];
+    const rows = [];
+
+    const bigExpMap = {};
+    (inputs.big_expenses || []).forEach((be) => {
+      const y = Number(be.year);
+      bigExpMap[y] = (bigExpMap[y] || 0) + Number(be.amount);
+    });
+    const bigIncMap = {};
+    (inputs.big_incomes || []).forEach((bi) => {
+      const y = Number(bi.year);
+      bigIncMap[y] = (bigIncMap[y] || 0) + Number(bi.amount);
+    });
+
+    rows.push({
+      year: 0,
+      'Net Worth':       Math.round(currentNW),
+      'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
+    });
+
+    let nw = currentNW; // NOT clamped — allow negative
+    for (let y = 1; y <= stopY; y++) {
+      const expense      = annualExpense(y, baseExp, inflation);
+      const income       = annualIncome(y, inputs);
+      const bigExpAtYear = bigExpMap[y] || 0;
+      const bigIncAtYear = bigIncMap[y] || 0;
+
+      nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
+      // No clamp — negative net worth is allowed
+      rows.push({
+        year: y,
+        'Net Worth':       Math.round(nw),
+        'Annual Expenses': Math.round(annualExpense(y, baseExp, inflation) + bigExpAtYear),
+      });
+    }
+    return rows;
+  }, [inputs, currentNW, r, stopY, baseExp, inflation]);
+
+  // Freedom year: first year when portfolio returns alone cover all expenses
+  // i.e. nw * return_rate >= annual_expense
+  const freedomYear = useMemo(() => {
+    for (const row of data) {
+      if (row.year === 0) continue;
+      const exp = annualExpense(row.year, baseExp, inflation);
+      if (row['Net Worth'] * r >= exp) return row.year;
+    }
+    return null;
+  }, [data, r, baseExp, inflation]);
+
+  if (!data.length) return null;
+
+  const gap = requiredCorpus - currentNW;
+  const isAboveRequired = currentNW >= requiredCorpus;
+
+  return (
+    <div className="card space-y-4">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+            <span>💰</span> Your Current Net Worth vs Expenses — {stopY}-Year Outlook
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Starting from {formatCompact(currentNW)} · {midRate}% return · {inflation}% inflation
+          </p>
+        </div>
+        <div className={`text-right rounded-xl px-4 py-2 border ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
+          <p className="text-xs text-slate-400">Required Corpus</p>
+          <p className={`text-2xl font-extrabold leading-tight ${isAboveRequired ? 'text-green-400' : 'text-red-400'}`}>
+            {formatCompact(requiredCorpus)}
+          </p>
+          <p className="text-xs text-slate-400">
+            {isAboveRequired ? '✓ You already have enough' : `Short by ${formatCompact(gap)}`}
+          </p>
+        </div>
+      </div>
+
+      <ResponsiveContainer width="100%" height={340}>
+        <ComposedChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
+          <defs>
+            <linearGradient id="cnwGradPos" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%"  stopColor="#818cf8" stopOpacity={0.25} />
+              <stop offset="95%" stopColor="#818cf8" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+
+          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+          <YAxis tickFormatter={formatCompact} tick={{ fill: '#94a3b8', fontSize: 11 }} width={80} />
+          <XAxis
+            dataKey="year"
+            tick={{ fill: '#94a3b8', fontSize: 11 }}
+            label={{ value: 'Years from now', position: 'insideBottomRight', offset: -5, fill: '#64748b', fontSize: 11 }}
+          />
+          <Tooltip content={<DualTooltip />} />
+          <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8', paddingTop: 8 }} />
+
+          {/* ₹0 baseline */}
+          <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
+
+          {/* Required corpus horizontal reference */}
+          <ReferenceLine
+            y={requiredCorpus}
+            stroke="#a78bfa"
+            strokeDasharray="6 3"
+            label={{ value: `Target: ${formatCompact(requiredCorpus)}`, fill: '#a78bfa', fontSize: 10, position: 'insideTopRight' }}
+          />
+
+          {/* Financial freedom crossover */}
+          {freedomYear != null && (
+            <ReferenceLine
+              x={freedomYear}
+              stroke="#fbbf24" strokeDasharray="4 2"
+              label={{ value: `🏁 Freedom Yr ${freedomYear}`, fill: '#fbbf24', fontSize: 10, position: 'insideTopLeft' }}
+            />
+          )}
+
+          <Area
+            type="monotone" dataKey="Net Worth"
+            stroke="#818cf8" fill="url(#cnwGradPos)"
+            strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone" dataKey="Annual Expenses"
+            stroke="#f87171" strokeWidth={2} dot={false} strokeDasharray="4 2"
+            isAnimationActive={false}
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+
+      <div className="flex flex-wrap gap-5 justify-center text-xs text-slate-400 pt-1 border-t border-slate-800">
+        <span><span className="text-indigo-400 font-semibold">━━ Net Worth</span> — starting from your current {formatCompact(currentNW)}</span>
+        <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted</span>
+        <span><span className="text-violet-400 font-semibold">╌╌ Target</span> — required corpus to sustain lifestyle</span>
+        {freedomYear != null
+          ? <span className="text-yellow-400">🏁 Returns cover expenses from year {freedomYear}</span>
+          : <span className="text-slate-500">Freedom not reached within {stopY}-yr horizon at current trajectory</span>
+        }
+      </div>
+    </div>
+  );
+}
+
+// ─── Chart 3 (rendered last): Net Worth · Income · Expense Projection ─────
 export function IncomeExpenseChart({ inputs }) {
   const stopY    = Number(inputs?.income_stop_year ?? 30);
   const midRate  = Number(inputs?.return_rate ?? 8);
@@ -274,7 +431,7 @@ export function IncomeExpenseChart({ inputs }) {
   );
 }
 
-// ─── Chart 2: Comparative Net Worth — 9 Scenarios (fixed grid) ────────────
+// ─── Chart 2 (rendered second): Comparative Net Worth — 9 Scenarios ───────
 const COMP_RETURNS    = [10, 11, 12];
 const COMP_INFLATIONS = [6, 7, 8];
 
@@ -304,9 +461,10 @@ function CompTooltip({ active, payload, label }) {
 export function ComparativeNetWorthChart({ inputs }) {
   const stopY   = Number(inputs?.income_stop_year ?? 30);
   const baseExp = Number(inputs?.monthly_expense ?? 0);
+  const currentNW = Number(inputs?.current_networth ?? 0);
 
-  const { chartData, lines } = useMemo(() => {
-    if (!inputs) return { chartData: [], lines: [] };
+  const { chartData, lines, freedomRange } = useMemo(() => {
+    if (!inputs) return { chartData: [], lines: [], freedomRange: null };
 
     const bigExpMap = {};
     (inputs.big_expenses || []).forEach((be) => {
@@ -320,6 +478,7 @@ export function ComparativeNetWorthChart({ inputs }) {
     });
 
     const scenarioLines = [];
+    const freedomYears = [];
 
     for (const ret of COMP_RETURNS) {
       for (const inf of COMP_INFLATIONS) {
@@ -328,33 +487,37 @@ export function ComparativeNetWorthChart({ inputs }) {
         const r     = ret / 100;
         const overrideInputs = { ...inputs, inflation_rate: inf };
 
-        const rawCorpus = calcRequiredCorpusRaw(overrideInputs, ret, inf);
-        // Start from max(rawCorpus, 0): no negative starting corpus in simulation
-        let nw = Math.max(rawCorpus, 0);
-
+        // Start from current net worth — NOT the required corpus
+        let nw = currentNW;
         const yearlyNW = new Array(stopY + 1);
-        yearlyNW[0] = Math.max(rawCorpus, 0);
+        yearlyNW[0] = currentNW;
+
+        let scenarioFreedomYear = null;
 
         for (let y = 1; y <= stopY; y++) {
-          // Expense: compounded from previous year's base (inflation-adjusted)
           const expense      = annualExpense(y, baseExp, inf);
           const income       = annualIncome(y, overrideInputs);
           const bigExpAtYear = bigExpMap[y] || 0;
           const bigIncAtYear = bigIncMap[y] || 0;
 
-          // Net worth after income (regular + big), expenses, and big expenses
           nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
-          // Clamp: in real life corpus cannot go below 0
-          nw = Math.max(nw, 0);
+          // No clamp — allow negative
           yearlyNW[y] = Math.round(nw);
+
+          // Freedom: first year returns alone exceed expenses
+          if (scenarioFreedomYear === null && nw * r >= annualExpense(y, baseExp, inf)) {
+            scenarioFreedomYear = y;
+          }
         }
+
+        if (scenarioFreedomYear !== null) freedomYears.push(scenarioFreedomYear);
 
         const color = RETURN_COLORS[ret][INF_SHADE[inf]];
         scenarioLines.push({ key, label, yearlyNW, color, dash: INF_DASHES[inf] });
       }
     }
 
-    // Build chart data array [{year: 0, R10_I6: nw, ...}, ...]
+    // Build chart data array
     const data = [];
     for (let y = 0; y <= stopY; y++) {
       const row = { year: y };
@@ -364,8 +527,12 @@ export function ComparativeNetWorthChart({ inputs }) {
       data.push(row);
     }
 
-    return { chartData: data, lines: scenarioLines };
-  }, [inputs, stopY, baseExp]);
+    const fRange = freedomYears.length
+      ? { min: Math.min(...freedomYears), max: Math.max(...freedomYears) }
+      : null;
+
+    return { chartData: data, lines: scenarioLines, freedomRange: fRange };
+  }, [inputs, stopY, baseExp, currentNW]);
 
   if (!inputs) return null;
 
@@ -376,8 +543,9 @@ export function ComparativeNetWorthChart({ inputs }) {
           <span>🌡️</span> Net Worth Comparison — 9 Scenarios
         </h3>
         <p className="text-xs text-slate-500 mt-1">
-          Fixed grid: returns 10/11/12% × inflation 6/7/8%. Each line auto-calculates its required
-          starting corpus so net worth → ₹0 at year {stopY}.
+          Fixed grid: returns 10/11/12% × inflation 6/7/8%. All lines start from your current net worth of{' '}
+          <span className="text-slate-300 font-semibold">{formatCompact(currentNW)}</span>.
+          Net worth can go negative if corpus is insufficient.
         </p>
         <div className="flex flex-wrap gap-4 mt-2 text-xs text-slate-400">
           <span>
@@ -418,6 +586,29 @@ export function ComparativeNetWorthChart({ inputs }) {
           />
           <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
 
+          {/* Freedom zone band */}
+          {freedomRange && freedomRange.min === freedomRange.max && (
+            <ReferenceLine
+              x={freedomRange.min}
+              stroke="#fbbf24" strokeDasharray="4 2"
+              label={{ value: `🏁 Freedom Yr ${freedomRange.min}`, fill: '#fbbf24', fontSize: 10, position: 'insideTopLeft' }}
+            />
+          )}
+          {freedomRange && freedomRange.min !== freedomRange.max && (
+            <>
+              <ReferenceArea
+                x1={freedomRange.min} x2={freedomRange.max}
+                fill="#fbbf24" fillOpacity={0.07}
+                stroke="#fbbf24" strokeOpacity={0.3} strokeDasharray="4 2"
+              />
+              <ReferenceLine
+                x={freedomRange.min}
+                stroke="#fbbf24" strokeDasharray="4 2"
+                label={{ value: `🏁 Freedom Yr ${freedomRange.min}–${freedomRange.max}`, fill: '#fbbf24', fontSize: 10, position: 'insideTopLeft' }}
+              />
+            </>
+          )}
+
           {lines.map(({ key, color, dash }) => (
             <Line
               key={key}
@@ -434,9 +625,13 @@ export function ComparativeNetWorthChart({ inputs }) {
       </ResponsiveContainer>
 
       <div className="flex flex-wrap gap-x-6 gap-y-1 pt-2 border-t border-slate-800 text-xs text-slate-500">
+        <span>All 9 lines start from your current net worth of {formatCompact(currentNW)}</span>
         <span>Higher return → higher net worth (same color family)</span>
         <span>Higher inflation → faster depletion (darker shade, dashed)</span>
-        <span>Big expenses &amp; incomes from your plan are reflected in all 9 scenarios</span>
+        {freedomRange
+          ? <span className="text-yellow-400">🏁 Freedom zone: year {freedomRange.min}{freedomRange.min !== freedomRange.max ? `–${freedomRange.max}` : ''} (returns cover expenses across scenarios)</span>
+          : <span>Freedom not reached within {stopY}-yr horizon across all 9 scenarios</span>
+        }
       </div>
     </div>
   );

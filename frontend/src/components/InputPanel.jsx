@@ -65,6 +65,24 @@ export default function InputPanel({ inputs, updateInput }) {
         </div>
       </div>
 
+      {/* Current Net Worth */}
+      <div>
+        <label className="label">Current Net Worth</label>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 text-sm">₹</span>
+          <input
+            type="number"
+            className="input-field"
+            value={numVal('current_networth')}
+            onChange={(e) => numChange('current_networth', e.target.value)}
+            onBlur={() => numBlur('current_networth')}
+            step={100000}
+            placeholder="0"
+          />
+        </div>
+        <p className="text-xs text-slate-500 mt-1">Your total savings, investments &amp; assets today (can be negative)</p>
+      </div>
+
       {/* Income Growth */}
       <div>
         <label className="label">Income Growth Rate</label>

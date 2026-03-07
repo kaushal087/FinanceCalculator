@@ -21,6 +21,7 @@ export function encodeStateToURL(state) {
   params.set('igv', state.income_growth_value);
   params.set('inf', state.inflation_rate);
   params.set('rr', state.return_rate);
+  params.set('cnw', state.current_networth ?? 0);
   if (state.big_expenses && state.big_expenses.length > 0) {
     params.set('be', JSON.stringify(state.big_expenses));
   }
@@ -39,6 +40,7 @@ export function decodeURLToState(defaults) {
   if (params.get('igv')) state.income_growth_value = Number(params.get('igv'));
   if (params.get('inf')) state.inflation_rate = Number(params.get('inf'));
   if (params.get('rr')) state.return_rate = Number(params.get('rr'));
+  if (params.get('cnw')) state.current_networth = Number(params.get('cnw'));
   if (params.get('be')) {
     try { state.big_expenses = JSON.parse(params.get('be')); } catch {}
   }

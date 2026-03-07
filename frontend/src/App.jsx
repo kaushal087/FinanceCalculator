@@ -5,6 +5,7 @@ import InputPanel from './components/InputPanel';
 import BigExpensePlanner from './components/BigExpensePlanner';
 import BigIncomePlanner from './components/BigIncomePlanner';
 import {
+  CurrentNWChart,
   IncomeExpenseChart,
   ComparativeNetWorthChart,
 } from './components/Charts';
@@ -83,8 +84,9 @@ export default function App() {
 
           {/* Right column: Results */}
           <div className="xl:col-span-2 space-y-5">
-            <IncomeExpenseChart inputs={debouncedInputs} />
+            <CurrentNWChart inputs={debouncedInputs} />
             <ComparativeNetWorthChart inputs={debouncedInputs} />
+            <IncomeExpenseChart inputs={debouncedInputs} />
           </div>
         </div>
 
