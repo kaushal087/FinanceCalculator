@@ -1,13 +1,15 @@
 import React, { useState, useCallback } from 'react';
+import { formatIndianNumber } from '../utils/format';
 
 const INFLATION_PRESETS = [4, 5, 6, 7, 8];
 const RETURN_RATE_PRESETS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 export default function InputPanel({ inputs, updateInput }) {
-  // Allow free-form typing without immediate Number() coercion.
-  // raw holds the in-progress string; cleared on blur.
+  // raw holds the in-progress string while the user is typing in a field.
+  // Cleared on blur so the display reverts to formatted.
   const [raw, setRaw] = useState({});
 
+  // ── Percentage / small-number fields ──────────────────────────────────
   const numChange = useCallback((key, strVal) => {
     setRaw((prev) => ({ ...prev, [key]: strVal }));
     const n = parseFloat(strVal);
@@ -16,11 +18,37 @@ export default function InputPanel({ inputs, updateInput }) {
 
   const numBlur = useCallback((key) => {
     setRaw((prev) => { const next = { ...prev }; delete next[key]; return next; });
-    // If the field was cleared, reset to 0
     if (raw[key] === '' || raw[key] === '-') updateInput(key, 0);
   }, [raw, updateInput]);
 
   const numVal = (key) => (key in raw ? raw[key] : inputs[key]);
+
+  // ── Rupee amount fields — Indian comma formatting ──────────────────────
+  // While focused: show plain digits for easy editing.
+  // After blur:    show Indian comma-formatted number (e.g. 1,00,000).
+  const amtFocus = useCallback((key) => {
+    // Put the plain number into raw so the user edits just digits
+    setRaw((prev) => ({ ...prev, [key]: String(inputs[key] ?? '') }));
+  }, [inputs]);
+
+  const amtChange = useCallback((key, strVal) => {
+    // Strip any commas the user might have pasted
+    const stripped = strVal.replace(/,/g, '');
+    setRaw((prev) => ({ ...prev, [key]: stripped }));
+    const n = parseFloat(stripped);
+    if (!isNaN(n)) updateInput(key, n);
+  }, [updateInput]);
+
+  const amtBlur = useCallback((key) => {
+    const stripped = (raw[key] ?? '').replace(/,/g, '');
+    const n = parseFloat(stripped);
+    const val = isNaN(n) || stripped === '' ? 0 : n;
+    updateInput(key, val);
+    setRaw((prev) => { const next = { ...prev }; delete next[key]; return next; });
+  }, [raw, updateInput]);
+
+  // Displays formatted Indian number when not focused, raw string while typing
+  const amtVal = (key) => (key in raw ? raw[key] : formatIndianNumber(inputs[key]));
 
   return (
     <div className="card space-y-5">
@@ -34,12 +62,13 @@ export default function InputPanel({ inputs, updateInput }) {
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             className="input-field"
-            value={numVal('current_networth')}
-            onChange={(e) => numChange('current_networth', e.target.value)}
-            onBlur={() => numBlur('current_networth')}
-            step={100000}
+            value={amtVal('current_networth')}
+            onChange={(e) => amtChange('current_networth', e.target.value)}
+            onFocus={() => amtFocus('current_networth')}
+            onBlur={() => amtBlur('current_networth')}
             placeholder="0"
           />
         </div>
@@ -52,14 +81,14 @@ export default function InputPanel({ inputs, updateInput }) {
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             className="input-field"
-            value={numVal('monthly_income')}
-            onChange={(e) => numChange('monthly_income', e.target.value)}
-            onBlur={() => numBlur('monthly_income')}
-            min={0}
-            step={5000}
-            placeholder="50,000"
+            value={amtVal('monthly_income')}
+            onChange={(e) => amtChange('monthly_income', e.target.value)}
+            onFocus={() => amtFocus('monthly_income')}
+            onBlur={() => amtBlur('monthly_income')}
+            placeholder="1,00,000"
           />
         </div>
       </div>
@@ -70,17 +99,17 @@ export default function InputPanel({ inputs, updateInput }) {
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             className="input-field"
-            value={numVal('monthly_expense')}
-            onChange={(e) => numChange('monthly_expense', e.target.value)}
-            onBlur={() => numBlur('monthly_expense')}
-            min={0}
-            step={5000}
-            placeholder="1,00,000"
+            value={amtVal('monthly_expense')}
+            onChange={(e) => amtChange('monthly_expense', e.target.value)}
+            onFocus={() => amtFocus('monthly_expense')}
+            onBlur={() => amtBlur('monthly_expense')}
+            placeholder="70,000"
           />
         </div>
-        <p className="text-xs text-slate-500 mt-1">Default ₹1,00,000/month</p>
+        <p className="text-xs text-slate-500 mt-1">Default ₹70,000/month</p>
       </div>
 
       {/* Income Growth */}
@@ -96,14 +125,18 @@ export default function InputPanel({ inputs, updateInput }) {
             <option value="absolute">₹ per year</option>
           </select>
           <input
-            type="number"
+            type={inputs.income_growth_type === 'absolute' ? 'text' : 'number'}
+            inputMode="numeric"
             className="input-field"
-            value={numVal('income_growth_value')}
-            onChange={(e) => numChange('income_growth_value', e.target.value)}
-            onBlur={() => numBlur('income_growth_value')}
+            value={inputs.income_growth_type === 'absolute' ? amtVal('income_growth_value') : numVal('income_growth_value')}
+            onChange={(e) => inputs.income_growth_type === 'absolute'
+              ? amtChange('income_growth_value', e.target.value)
+              : numChange('income_growth_value', e.target.value)}
+            onFocus={inputs.income_growth_type === 'absolute' ? () => amtFocus('income_growth_value') : undefined}
+            onBlur={() => inputs.income_growth_type === 'absolute' ? amtBlur('income_growth_value') : numBlur('income_growth_value')}
             min={0}
-            step={inputs.income_growth_type === 'percentage' ? 0.5 : 500}
-            placeholder={inputs.income_growth_type === 'percentage' ? '8' : '5000'}
+            step={inputs.income_growth_type === 'percentage' ? 0.5 : undefined}
+            placeholder={inputs.income_growth_type === 'percentage' ? '8' : '50,000'}
           />
         </div>
         <p className="text-xs text-slate-500 mt-1">

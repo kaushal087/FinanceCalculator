@@ -44,3 +44,14 @@ export function parseNumber(str) {
   if (typeof str === 'number') return str;
   return parseFloat(str.replace(/,/g, '')) || 0;
 }
+
+/**
+ * Format a number with Indian comma placement (no ₹ prefix).
+ * e.g. 10000000 → "1,00,00,000"   45000 → "45,000"
+ */
+export function formatIndianNumber(value) {
+  if (value === null || value === undefined || value === '') return '';
+  const n = Number(value);
+  if (isNaN(n)) return String(value);
+  return n.toLocaleString('en-IN');
+}

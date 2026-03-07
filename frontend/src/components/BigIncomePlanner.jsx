@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
-import { formatCompact } from '../utils/format';
+import { formatCompact, formatIndianNumber } from '../utils/format';
 
 const PRESETS = [
   { label: 'Annual Bonus',   emoji: '💰', year: 1,  amount: 500000   },
@@ -157,10 +157,12 @@ const BigIncomeRow = memo(function BigIncomeRow({ income, onUpdate, onRemove }) 
         <input
           type="text"
           inputMode="numeric"
-          className="input-field w-28 bg-slate-700"
+          className="input-field w-32 bg-slate-700"
           value={localAmount}
+          onFocus={handleAmountFocus}
           onChange={handleAmountChange}
           onBlur={handleAmountBlur}
+          placeholder="10,00,000"
         />
       </div>
       <span className="text-xs text-green-300 shrink-0 w-16 text-right">

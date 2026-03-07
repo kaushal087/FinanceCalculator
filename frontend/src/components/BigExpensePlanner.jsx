@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
-import { formatCompact } from '../utils/format';
+import { formatCompact, formatIndianNumber } from '../utils/format';
 
 const PRESETS = [
   { label: 'Wedding',       emoji: '💍', year: 5,  amount: 3000000  },
@@ -90,12 +90,12 @@ export default BigExpensePlanner;
  *   - on blur (to normalise empty/invalid strings to 0)
  */
 const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove }) {
-  const [localAmount, setLocalAmount] = useState(String(expense.amount));
+  const [localAmount, setLocalAmount] = useState(() => formatIndianNumber(expense.amount));
   const [localYear,   setLocalYear]   = useState(String(expense.year));
 
   // Sync local state if the row is swapped out (e.g. expense removed then re-added)
   useEffect(() => {
-    setLocalAmount(String(expense.amount));
+    setLocalAmount(formatIndianNumber(expense.amount));
   }, [expense.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -103,19 +103,24 @@ const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove 
   }, [expense.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── amount ────────────────────────────────────────────────────────────
+  const handleAmountFocus = useCallback(() => {
+    setLocalAmount((prev) => prev.replace(/,/g, ''));
+  }, []);
+
   const handleAmountChange = useCallback((e) => {
-    const raw = e.target.value;
-    setLocalAmount(raw);
-    const num = parseFloat(raw);
-    if (raw !== '' && !isNaN(num) && num >= 0) {
+    const stripped = e.target.value.replace(/,/g, '');
+    setLocalAmount(stripped);
+    const num = parseFloat(stripped);
+    if (stripped !== '' && !isNaN(num) && num >= 0) {
       onUpdate(expense.id, 'amount', num);
     }
   }, [expense.id, onUpdate]);
 
   const handleAmountBlur = useCallback(() => {
-    const num = parseFloat(localAmount);
-    const val = isNaN(num) || localAmount.trim() === '' ? 0 : Math.max(0, num);
-    setLocalAmount(String(val));
+    const stripped = localAmount.replace(/,/g, '');
+    const num = parseFloat(stripped);
+    const val = isNaN(num) || stripped.trim() === '' ? 0 : Math.max(0, num);
+    setLocalAmount(formatIndianNumber(val));
     onUpdate(expense.id, 'amount', val);
   }, [expense.id, localAmount, onUpdate]);
 
@@ -161,10 +166,12 @@ const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove 
         <input
           type="text"
           inputMode="numeric"
-          className="input-field w-28 bg-slate-700"
+          className="input-field w-32 bg-slate-700"
           value={localAmount}
+          onFocus={handleAmountFocus}
           onChange={handleAmountChange}
           onBlur={handleAmountBlur}
+          placeholder="10,00,000"
         />
       </div>
       <span className="text-xs text-blue-300 shrink-0 w-16 text-right">
