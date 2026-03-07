@@ -79,16 +79,19 @@ export function CurrentNWChart({ inputs }) {
     return rows;
   }, [inputs, currentNW, r, stopY, baseExp, inflation]);
 
-  // Freedom year: first year when portfolio returns alone cover all expenses
-  // i.e. nw * return_rate >= annual_expense
+  // Freedom year: first year when portfolio returns alone cover all expenses *forever*.
+  // Uses the Gordon Growth Model perpetuity: NW * (r - inf) >= expense
+  // (nominal rate alone overstates capacity — expenses inflate each year).
+  const realR = r - inflation / 100; // real return (decimal)
   const freedomYear = useMemo(() => {
+    if (realR <= 0) return null; // can't be free if real return ≤ 0
     for (const row of data) {
       if (row.year === 0) continue;
       const exp = annualExpense(row.year, baseExp, inflation);
-      if (row['Net Worth'] * r >= exp) return row.year;
+      if (row['Net Worth'] > 0 && row['Net Worth'] * realR >= exp) return row.year;
     }
     return null;
-  }, [data, r, baseExp, inflation]);
+  }, [data, realR, baseExp, inflation]);
 
   // Compute min NW in the data to shade the negative zone
   if (!data.length) return null;
@@ -372,8 +375,10 @@ export function ComparativeNetWorthChart({ inputs }) {
           // No clamp — allow negative
           yearlyNW[y] = Math.round(nw);
 
-          // Freedom: first year returns alone exceed expenses (requires positive NW)
-          if (scenarioFreedomYear === null && nw > 0 && nw * r >= annualExpense(y, baseExp, inf)) {
+          // Freedom: first year real returns alone cover inflation-growing expenses forever.
+          // Gordon Growth perpetuity: NW * (r_nominal - r_inflation) >= expense
+          const realRate = r - inf / 100;
+          if (scenarioFreedomYear === null && nw > 0 && realRate > 0 && nw * realRate >= annualExpense(y, baseExp, inf)) {
             scenarioFreedomYear = y;
           }
         }

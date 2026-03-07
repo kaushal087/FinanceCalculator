@@ -261,11 +261,15 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
  * @returns {number|null}
  */
 export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct) {
-  const r = returnRatePct / 100;
+  const r     = returnRatePct / 100;
+  const inf   = inflationPct / 100;
+  const realR = r - inf; // real return rate (Gordon Growth perpetuity)
+  if (realR <= 0) return null; // real return must be positive for perpetual freedom
   for (const row of nwRows) {
     if (row.year === 0) continue;
     const exp = annualExpense(row.year, baseMonthlyExp, inflationPct);
-    if (row.nw > 0 && row.nw * r >= exp) return row.year;
+    // NW * realR >= expense → corpus returns cover inflation-adjusted expenses forever
+    if (row.nw > 0 && row.nw * realR >= exp) return row.year;
   }
   return null;
 }
