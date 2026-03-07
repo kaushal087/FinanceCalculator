@@ -5,104 +5,14 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { formatCompact, formatINR } from '../utils/format';
-
-// ─── Pure helpers ─────────────────────────────────────────────────────────
-
-/** Annual income at year y (0 after stopYear) */
-function annualIncome(y, inputs) {
-  const base = Number(inputs.monthly_income) * 12;
-  const igVal = Number(inputs.income_growth_value);
-  const stopY = Number(inputs.income_stop_year ?? 30);
-  // Income is earned IN year stopY; first zero-income year is stopY+1
-  if (y > stopY) return 0;
-  return inputs.income_growth_type === 'percentage'
-    ? base * Math.pow(1 + igVal / 100, y)
-    : base + igVal * 12 * y;
-}
-
-/** Annual expense at year y, inflation-adjusted */
-function annualExpense(y, baseMonthlyExp, inflationPct) {
-  return Number(baseMonthlyExp) * 12 * Math.pow(1 + inflationPct / 100, y);
-}
-
-/**
- * Required corpus TODAY (RAW, possibly negative) so that net worth reaches
- * exactly ₹0 at incomeStopYear when using an end-of-year withdrawal model.
- *   C = Σ (expense_y - income_y) / (1+r)^y  for y = 1..stopY
- *
- * A negative value means income fully covers expenses and no corpus is needed.
- * We keep the raw value for simulation accuracy so that yearlyNW[stopY] ≈ 0.
- */
-function calcRequiredCorpusRaw(inputs, returnRate, overrideInflation) {
-  const inf = overrideInflation ?? Number(inputs.inflation_rate);
-  const r = returnRate / 100;
-  const stopY = Number(inputs.income_stop_year ?? 30);
-  const baseExp = Number(inputs.monthly_expense);
-
-  let corpus = 0;
-  for (let y = 1; y <= stopY; y++) {
-    const expense = annualExpense(y, baseExp, inf);
-    const income  = annualIncome(y, { ...inputs, inflation_rate: inf });
-    corpus += (expense - income) / Math.pow(1 + r, y);
-  }
-
-  // Add PV of one-off big expenses
-  (inputs.big_expenses || []).forEach((be) => {
-    const beYear = Number(be.year);
-    if (beYear >= 1) corpus += Number(be.amount) / Math.pow(1 + r, beYear);
-  });
-
-  // Subtract PV of one-off big incomes (windfalls reduce required corpus)
-  (inputs.big_incomes || []).forEach((bi) => {
-    const biYear = Number(bi.year);
-    if (biYear >= 1) corpus -= Number(bi.amount) / Math.pow(1 + r, biYear);
-  });
-
-  return corpus; // intentionally NOT clamped — required for simulation accuracy
-}
-
-/**
- * Display-safe wrapper: a corpus can't be negative in practice.
- * Use this only for UI labels; use calcRequiredCorpusRaw for simulations.
- */
-function calcRequiredCorpus(inputs, returnRate, overrideInflation) {
-  return Math.max(calcRequiredCorpusRaw(inputs, returnRate, overrideInflation), 0);
-}
-
-/**
- * Expense-only corpus: PV of ALL future expenses minus PV of big income windfalls.
- * Regular monthly salary is NOT included — only one-off big income events reduce corpus.
- * This answers: "how much money do I need TODAY so that, after all expenses and
- * big-ticket windfalls, the corpus reaches exactly ₹0 at the end of N years?"
- *
- * Formula: Σ expense_y / (1+r)^y  − Σ big_income_y / (1+r)^y
- * Result is clamped to ≥ 0 (windfalls can't make corpus negative).
- */
-function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
-  const inf     = overrideInflation ?? Number(inputs.inflation_rate);
-  const r       = returnRate / 100;
-  const stopY   = Number(inputs.income_stop_year ?? 30);
-  const baseExp = Number(inputs.monthly_expense);
-
-  let corpus = 0;
-  for (let y = 1; y <= stopY; y++) {
-    corpus += annualExpense(y, baseExp, inf) / Math.pow(1 + r, y);
-  }
-
-  // Add PV of one-off big expenses
-  (inputs.big_expenses || []).forEach((be) => {
-    const beYear = Number(be.year);
-    if (beYear >= 1) corpus += Number(be.amount) / Math.pow(1 + r, beYear);
-  });
-
-  // Subtract PV of one-off big incomes (windfalls reduce corpus needed)
-  (inputs.big_incomes || []).forEach((bi) => {
-    const biYear = Number(bi.year);
-    if (biYear >= 1) corpus -= Number(bi.amount) / Math.pow(1 + r, biYear);
-  });
-
-  return Math.max(corpus, 0); // windfalls can't make corpus negative
-}
+import {
+  annualIncome,
+  annualExpense,
+  calcRequiredCorpusRaw,
+  calcRequiredCorpus,
+  calcExpenseOnlyCorpus,
+  buildYearMap,
+} from '../utils/calc';
 
 // ─── Shared UI ───────────────────────────────────────────────────────────
 
@@ -140,16 +50,8 @@ export function CurrentNWChart({ inputs }) {
     if (!inputs) return [];
     const rows = [];
 
-    const bigExpMap = {};
-    (inputs.big_expenses || []).forEach((be) => {
-      const y = Number(be.year);
-      bigExpMap[y] = (bigExpMap[y] || 0) + Number(be.amount);
-    });
-    const bigIncMap = {};
-    (inputs.big_incomes || []).forEach((bi) => {
-      const y = Number(bi.year);
-      bigIncMap[y] = (bigIncMap[y] || 0) + Number(bi.amount);
-    });
+    const bigExpMap = buildYearMap(inputs.big_expenses);
+    const bigIncMap = buildYearMap(inputs.big_incomes);
 
     rows.push({
       year: 0,
@@ -290,18 +192,9 @@ export function IncomeExpenseChart({ inputs }) {
     if (!inputs) return [];
     const rows = [];
 
-    // Build year-keyed maps for big expenses AND big incomes
-    // Regular monthly income is excluded — only one-off events are factored
-    const bigExpMap = {};
-    (inputs.big_expenses || []).forEach((be) => {
-      const y = Number(be.year);
-      bigExpMap[y] = (bigExpMap[y] || 0) + Number(be.amount);
-    });
-    const bigIncMap = {};
-    (inputs.big_incomes || []).forEach((bi) => {
-      const y = Number(bi.year);
-      bigIncMap[y] = (bigIncMap[y] || 0) + Number(bi.amount);
-    });
+    // Build year-keyed maps — regular monthly income excluded by design
+    const bigExpMap = buildYearMap(inputs.big_expenses);
+    const bigIncMap = buildYearMap(inputs.big_incomes);
 
     rows.push({
       year: 0,
@@ -448,16 +341,8 @@ export function ComparativeNetWorthChart({ inputs }) {
   const { chartData, lines, freedomInfos } = useMemo(() => {
     if (!inputs) return { chartData: [], lines: [], freedomInfos: [] };
 
-    const bigExpMap = {};
-    (inputs.big_expenses || []).forEach((be) => {
-      const y = Number(be.year);
-      bigExpMap[y] = (bigExpMap[y] || 0) + Number(be.amount);
-    });
-    const bigIncMap = {};
-    (inputs.big_incomes || []).forEach((bi) => {
-      const y = Number(bi.year);
-      bigIncMap[y] = (bigIncMap[y] || 0) + Number(bi.amount);
-    });
+    const bigExpMap = buildYearMap(inputs.big_expenses);
+    const bigIncMap = buildYearMap(inputs.big_incomes);
 
     const scenarioLines = [];
     // Track per-scenario freedom year with color for individual markers
