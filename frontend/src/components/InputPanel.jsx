@@ -27,27 +27,26 @@ export default function InputPanel({ inputs, updateInput }) {
   // While focused: show plain digits for easy editing.
   // After blur:    show Indian comma-formatted number (e.g. 1,00,000).
   const amtFocus = useCallback((key) => {
-    // Put the plain number into raw so the user edits just digits
-    setRaw((prev) => ({ ...prev, [key]: String(inputs[key] ?? '') }));
+    // Strip commas so user edits plain digits
+    setRaw((prev) => ({ ...prev, [key]: String(inputs[key] ?? '').replace(/,/g, '') }));
   }, [inputs]);
 
   const amtChange = useCallback((key, strVal) => {
-    // Strip any commas the user might have pasted
-    const stripped = strVal.replace(/,/g, '');
-    setRaw((prev) => ({ ...prev, [key]: stripped }));
-    const n = parseFloat(stripped);
-    if (!isNaN(n)) updateInput(key, n);
+    // Keep only digits; format with Indian commas in real-time
+    const digits = strVal.replace(/[^0-9]/g, '');
+    const formatted = digits === '' ? '' : Number(digits).toLocaleString('en-IN');
+    setRaw((prev) => ({ ...prev, [key]: formatted }));
+    if (digits !== '') updateInput(key, Number(digits));
   }, [updateInput]);
 
   const amtBlur = useCallback((key) => {
-    const stripped = (raw[key] ?? '').replace(/,/g, '');
-    const n = parseFloat(stripped);
-    const val = isNaN(n) || stripped === '' ? 0 : n;
+    const digits = (raw[key] ?? '').replace(/[^0-9]/g, '');
+    const val = digits === '' ? 0 : Number(digits);
     updateInput(key, val);
     setRaw((prev) => { const next = { ...prev }; delete next[key]; return next; });
   }, [raw, updateInput]);
 
-  // Displays formatted Indian number when not focused, raw string while typing
+  // Always shows Indian-comma-formatted number (formatted live while typing too)
   const amtVal = (key) => (key in raw ? raw[key] : formatIndianNumber(inputs[key]));
 
   return (

@@ -108,18 +108,16 @@ const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove 
   }, []);
 
   const handleAmountChange = useCallback((e) => {
-    const stripped = e.target.value.replace(/,/g, '');
-    setLocalAmount(stripped);
-    const num = parseFloat(stripped);
-    if (stripped !== '' && !isNaN(num) && num >= 0) {
-      onUpdate(expense.id, 'amount', num);
-    }
+    // Keep only digits, format in real-time with Indian commas
+    const digits = e.target.value.replace(/[^0-9]/g, '');
+    const formatted = digits === '' ? '' : Number(digits).toLocaleString('en-IN');
+    setLocalAmount(formatted);
+    if (digits !== '') onUpdate(expense.id, 'amount', Number(digits));
   }, [expense.id, onUpdate]);
 
   const handleAmountBlur = useCallback(() => {
-    const stripped = localAmount.replace(/,/g, '');
-    const num = parseFloat(stripped);
-    const val = isNaN(num) || stripped.trim() === '' ? 0 : Math.max(0, num);
+    const digits = localAmount.replace(/[^0-9]/g, '');
+    const val = digits === '' ? 0 : Number(digits);
     setLocalAmount(formatIndianNumber(val));
     onUpdate(expense.id, 'amount', val);
   }, [expense.id, localAmount, onUpdate]);

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatCompact, formatIndianNumber } from '../utils/format';
 
 const PRESETS = [
-  { label: 'Annual Bonus',   emoji: '💰', year: 1,  amount: 500000   },
   { label: 'Side Business',  emoji: '💼', year: 3,  amount: 1000000  },
   { label: 'Inheritance',    emoji: '🏛️', year: 5,  amount: 5000000  },
   { label: 'Property Sale',  emoji: '🏠', year: 8,  amount: 10000000 },
@@ -87,11 +86,11 @@ export default BigIncomePlanner;
  * freely clear and retype digits without the field snapping back to 0.
  */
 const BigIncomeRow = memo(function BigIncomeRow({ income, onUpdate, onRemove }) {
-  const [localAmount, setLocalAmount] = useState(String(income.amount));
+  const [localAmount, setLocalAmount] = useState(() => formatIndianNumber(income.amount));
   const [localYear,   setLocalYear]   = useState(String(income.year));
 
   useEffect(() => {
-    setLocalAmount(String(income.amount));
+    setLocalAmount(formatIndianNumber(income.amount));
   }, [income.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -99,19 +98,22 @@ const BigIncomeRow = memo(function BigIncomeRow({ income, onUpdate, onRemove }) 
   }, [income.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── amount ────────────────────────────────────────────────────────────
+  const handleAmountFocus = useCallback(() => {
+    setLocalAmount((prev) => prev.replace(/,/g, ''));
+  }, []);
+
   const handleAmountChange = useCallback((e) => {
-    const raw = e.target.value;
-    setLocalAmount(raw);
-    const num = parseFloat(raw);
-    if (raw !== '' && !isNaN(num) && num >= 0) {
-      onUpdate(income.id, 'amount', num);
-    }
+    // Keep only digits, format in real-time with Indian commas
+    const digits = e.target.value.replace(/[^0-9]/g, '');
+    const formatted = digits === '' ? '' : Number(digits).toLocaleString('en-IN');
+    setLocalAmount(formatted);
+    if (digits !== '') onUpdate(income.id, 'amount', Number(digits));
   }, [income.id, onUpdate]);
 
   const handleAmountBlur = useCallback(() => {
-    const num = parseFloat(localAmount);
-    const val = isNaN(num) || localAmount.trim() === '' ? 0 : Math.max(0, num);
-    setLocalAmount(String(val));
+    const digits = localAmount.replace(/[^0-9]/g, '');
+    const val = digits === '' ? 0 : Number(digits);
+    setLocalAmount(formatIndianNumber(val));
     onUpdate(income.id, 'amount', val);
   }, [income.id, localAmount, onUpdate]);
 
