@@ -3,11 +3,11 @@ name: Deploy to Azure Static Web Apps
 on:
   push:
     branches:
-      - azure-deploy
+      - main
   pull_request:
     types: [opened, synchronize, reopened, closed]
     branches:
-      - azure-deploy
+      - main
 
 jobs:
   build_and_deploy:
