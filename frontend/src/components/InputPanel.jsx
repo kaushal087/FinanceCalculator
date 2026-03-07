@@ -345,7 +345,7 @@ export default function InputPanel({
 
       {/* Income Growth */}
       <div>
-        <label className="label">Income Growth Rate</label>
+        <label className="label">Yearly Salary / Income Growth Rate</label>
         <div className="flex gap-2">
           <select
             className="select-field w-36 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
@@ -377,6 +377,37 @@ export default function InputPanel({
         </p>
       </div>
 
+      {/* Return Rate */}
+      <div>
+        <label className="label">Investment Return Rate</label>
+        <div className="flex gap-2 items-center">
+          <select
+            className="select-field bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
+            value={RETURN_RATE_PRESETS.includes(Number(inputs.return_rate)) ? inputs.return_rate : 'custom'}
+            onChange={(e) => {
+              if (e.target.value !== 'custom') updateInput('return_rate', Number(e.target.value));
+            }}
+          >
+            {RETURN_RATE_PRESETS.map((v) => (
+              <option key={v} value={v}>{v}%</option>
+            ))}
+            <option value="custom">Custom</option>
+          </select>
+          <input
+            type="number"
+            className="input-field w-24"
+            value={numVal('return_rate')}
+            onChange={(e) => numChange('return_rate', e.target.value)}
+            onBlur={() => numBlur('return_rate')}
+            min={1}
+            max={30}
+            step={0.5}
+          />
+          <span className="text-slate-400 text-sm">%</span>
+        </div>
+        <p className="text-xs text-slate-500 mt-1">Expected annual portfolio return</p>
+      </div>
+
       {/* Inflation Rate */}
       <div>
         <label className="label">Inflation Rate</label>
@@ -405,37 +436,6 @@ export default function InputPanel({
           />
           <span className="text-slate-400 text-sm">%</span>
         </div>
-      </div>
-
-      {/* Return Rate */}
-      <div>
-        <label className="label">Return Rate</label>
-        <div className="flex gap-2 items-center">
-          <select
-            className="select-field bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
-            value={RETURN_RATE_PRESETS.includes(Number(inputs.return_rate)) ? inputs.return_rate : 'custom'}
-            onChange={(e) => {
-              if (e.target.value !== 'custom') updateInput('return_rate', Number(e.target.value));
-            }}
-          >
-            {RETURN_RATE_PRESETS.map((v) => (
-              <option key={v} value={v}>{v}%</option>
-            ))}
-            <option value="custom">Custom</option>
-          </select>
-          <input
-            type="number"
-            className="input-field w-24"
-            value={numVal('return_rate')}
-            onChange={(e) => numChange('return_rate', e.target.value)}
-            onBlur={() => numBlur('return_rate')}
-            min={1}
-            max={30}
-            step={0.5}
-          />
-          <span className="text-slate-400 text-sm">%</span>
-        </div>
-        <p className="text-xs text-slate-500 mt-1">Expected annual portfolio return</p>
       </div>
 
       {/* Divider */}
