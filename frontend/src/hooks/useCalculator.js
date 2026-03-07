@@ -72,7 +72,7 @@ const DEFAULT_STATE = {
   monthly_expense: 70000,
   monthly_income: 100000,
   income_growth_type: 'percentage',
-  income_growth_value: 8,
+  income_growth_value: 5,
   inflation_rate: 6,
   return_rate: 8,
   current_networth: 0,
@@ -122,12 +122,15 @@ export function useCalculator() {
   }, [inputs]);
 
   const calculate = useCallback((inp) => {
+    setLoading(true);
     setError(null);
     try {
       const data = runCalculations(inp);
       setResults(data);
     } catch (e) {
       setError(e.message || 'Calculation failed');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
