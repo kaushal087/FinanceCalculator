@@ -103,7 +103,7 @@ export function useCalculator() {
   const [inputs, setInputs] = useState(getInitialState);
   const [debouncedInputs, setDebouncedInputs] = useState(getInitialState);
   const [results, setResults] = useState(null);
-  const [loading] = useState(false);  // always false — calculations are synchronous
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const debounceRef = useRef(null);
   const displayDebounceRef = useRef(null);
@@ -122,15 +122,12 @@ export function useCalculator() {
   }, [inputs]);
 
   const calculate = useCallback((inp) => {
-    setLoading(true);
     setError(null);
     try {
       const data = runCalculations(inp);
       setResults(data);
     } catch (e) {
       setError(e.message || 'Calculation failed');
-    } finally {
-      setLoading(false);
     }
   }, []);
 
