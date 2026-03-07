@@ -64,13 +64,6 @@ function FFMeaning() {
   const [open, setOpen] = useState(false);
   return (
     <div className="inline-flex items-center">
-      {/* Transparent full-screen backdrop — click anywhere to close */}
-      {open && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setOpen(false)}
-        />
-      )}
       <button
         onClick={() => setOpen((p) => !p)}
         className="ml-2 w-5 h-5 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-bold leading-none flex items-center justify-center transition-colors"
