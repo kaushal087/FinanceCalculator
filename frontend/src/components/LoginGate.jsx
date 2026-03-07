@@ -47,7 +47,7 @@ export default function LoginGate({ children }) {
       >
         {/* Logo / Title */}
         <div className="text-center space-y-1">
-          <div className="text-4xl">💰</div>
+          <img src="/rupee.png" alt="₹" className="w-16 h-16 object-contain mx-auto" />
           <h1 className="text-xl font-bold text-white">Finance Calculator</h1>
           <p className="text-xs text-slate-400">Private beta — enter your access code to continue</p>
         </div>
