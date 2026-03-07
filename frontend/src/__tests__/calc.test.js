@@ -12,6 +12,8 @@ import {
   annualIncome,
   annualExpense,
   annualExpenseWithResets,
+  annualIncomeWithResets,
+  findDuplicateYears,
   pvOfBigExpenses,
   pvOfBigIncomes,
   calcRequiredCorpusRaw,
@@ -39,6 +41,8 @@ const BASE = {
   current_networth:   0,
   big_expenses:       [],
   big_incomes:        [],
+  expense_resets:     [],
+  income_resets:      [],
 };
 
 // ─── 1. annualIncome ──────────────────────────────────────────────────────
@@ -239,6 +243,193 @@ describe('annualExpenseWithResets', () => {
     expect(corpusReset).toBeLessThan(corpusBase);
   });
 });
+
+// ─── 2c. annualIncomeWithResets ───────────────────────────────────────────
+
+describe('annualIncomeWithResets', () => {
+  it('no resets → identical to annualIncome', () => {
+    for (const y of [0, 1, 5, 10]) {
+      expect(annualIncomeWithResets(y, BASE, [])).toBeCloseTo(annualIncome(y, BASE));
+    }
+  });
+
+  it('null/undefined resets → fallback to annualIncome', () => {
+    expect(annualIncomeWithResets(5, BASE, null)).toBeCloseTo(annualIncome(5, BASE));
+    expect(annualIncomeWithResets(5, BASE, undefined)).toBeCloseTo(annualIncome(5, BASE));
+  });
+
+  it('reset in the future is ignored', () => {
+    const resets = [{ year: 10, monthly_income: 50_000 }];
+    expect(annualIncomeWithResets(5, BASE, resets)).toBeCloseTo(annualIncome(5, BASE));
+  });
+
+  it('reset at exact year y uses new base with 0 growth years', () => {
+    // Reset at year 4 to 80k — at y=4: 80000*12*(1.08^0) = 960_000
+    const resets = [{ year: 4, monthly_income: 80_000 }];
+    expect(annualIncomeWithResets(4, BASE, resets)).toBeCloseTo(80_000 * 12);
+  });
+
+  it('percentage growth compounds from the reset base after reset year', () => {
+    // Reset at year 3 to 80k. At year 6: 80000*12*(1.08^3)
+    const resets = [{ year: 3, monthly_income: 80_000 }];
+    const expected = 80_000 * 12 * Math.pow(1.08, 3);
+    expect(annualIncomeWithResets(6, BASE, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('absolute growth adds from reset base after reset year', () => {
+    const inputs = { ...BASE, income_growth_type: 'absolute', income_growth_value: 5_000 };
+    // Reset at year 2 to 60k. At year 5: 60000*12 + 5000*12*3
+    const resets = [{ year: 2, monthly_income: 60_000 }];
+    const expected = 60_000 * 12 + 5_000 * 12 * 3;
+    expect(annualIncomeWithResets(5, inputs, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('returns 0 after income_stop_year regardless of resets', () => {
+    const resets = [{ year: 3, monthly_income: 200_000 }];
+    const inputs = { ...BASE, income_stop_year: 10 };
+    expect(annualIncomeWithResets(11, inputs, resets)).toBe(0);
+  });
+
+  it('income = 0 reset models job loss (zero income from that year)', () => {
+    const resets = [{ year: 5, monthly_income: 0 }];
+    // At year 5: 0*12*(1.08^0) = 0
+    expect(annualIncomeWithResets(5, BASE, resets)).toBeCloseTo(0);
+    // At year 8: 0*12*(1.08^3) = 0
+    expect(annualIncomeWithResets(8, BASE, resets)).toBeCloseTo(0);
+  });
+
+  it('reset at year 0 is ignored (only year > 0 resets apply)', () => {
+    const resets = [{ year: 0, monthly_income: 50_000 }];
+    expect(annualIncomeWithResets(5, BASE, resets)).toBeCloseTo(annualIncome(5, BASE));
+  });
+
+  it('multiple resets: only the latest one at or before y applies', () => {
+    // Resets at yr 3 to 80k and yr 6 to 120k. At y=9: uses yr-6 reset
+    const resets = [
+      { year: 3, monthly_income: 80_000 },
+      { year: 6, monthly_income: 120_000 },
+    ];
+    const expected = 120_000 * 12 * Math.pow(1.08, 3);
+    expect(annualIncomeWithResets(9, BASE, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('at year between two resets: uses the earlier reset', () => {
+    const resets = [
+      { year: 3, monthly_income: 80_000 },
+      { year: 6, monthly_income: 120_000 },
+    ];
+    // At y=5: uses yr-3 reset → 80000*12*(1.08^2)
+    const expected = 80_000 * 12 * Math.pow(1.08, 2);
+    expect(annualIncomeWithResets(5, BASE, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('income reset lower than base reduces required corpus', () => {
+    const heavyBase = { ...BASE, monthly_expense: 200_000, monthly_income: 150_000 };
+    const baseC  = calcRequiredCorpusRaw(heavyBase, 8);
+    const resetC = calcRequiredCorpusRaw({
+      ...heavyBase,
+      income_resets: [{ id: 1, year: 3, monthly_income: 50_000 }],
+    }, 8);
+    expect(resetC).toBeGreaterThan(baseC); // less income → more corpus needed
+  });
+
+  it('income reset higher than base reduces required corpus', () => {
+    const heavyBase = { ...BASE, monthly_expense: 200_000, monthly_income: 50_000 };
+    const baseC  = calcRequiredCorpusRaw(heavyBase, 8);
+    const resetC = calcRequiredCorpusRaw({
+      ...heavyBase,
+      income_resets: [{ id: 1, year: 3, monthly_income: 200_000 }],
+    }, 8);
+    expect(resetC).toBeLessThan(baseC); // more income → less corpus needed
+  });
+});
+
+// ─── 2d. findDuplicateYears ────────────────────────────────────────────────
+
+describe('findDuplicateYears', () => {
+  it('empty array returns empty set', () => {
+    expect(findDuplicateYears([]).size).toBe(0);
+  });
+
+  it('null/undefined returns empty set', () => {
+    expect(findDuplicateYears(null).size).toBe(0);
+    expect(findDuplicateYears(undefined).size).toBe(0);
+  });
+
+  it('no duplicates → empty set', () => {
+    const items = [{ year: 2 }, { year: 5 }, { year: 8 }];
+    expect(findDuplicateYears(items).size).toBe(0);
+  });
+
+  it('single duplicate year is detected', () => {
+    const items = [{ year: 3 }, { year: 3 }, { year: 7 }];
+    const dups = findDuplicateYears(items);
+    expect(dups.has(3)).toBe(true);
+    expect(dups.has(7)).toBe(false);
+    expect(dups.size).toBe(1);
+  });
+
+  it('multiple duplicate years are all detected', () => {
+    const items = [
+      { year: 3 }, { year: 3 },
+      { year: 7 }, { year: 7 }, { year: 7 },
+      { year: 10 },
+    ];
+    const dups = findDuplicateYears(items);
+    expect(dups.has(3)).toBe(true);
+    expect(dups.has(7)).toBe(true);
+    expect(dups.has(10)).toBe(false);
+    expect(dups.size).toBe(2);
+  });
+
+  it('three entries for the same year also flagged as duplicate', () => {
+    const items = [{ year: 5 }, { year: 5 }, { year: 5 }];
+    const dups = findDuplicateYears(items);
+    expect(dups.has(5)).toBe(true);
+    expect(dups.size).toBe(1);
+  });
+
+  it('works with string year values (coerces to number)', () => {
+    const items = [{ year: '4' }, { year: '4' }, { year: '9' }];
+    const dups = findDuplicateYears(items);
+    expect(dups.has(4)).toBe(true);
+    expect(dups.has(9)).toBe(false);
+  });
+
+  it('respects custom yearKey parameter', () => {
+    const items = [{ resetAt: 6 }, { resetAt: 6 }, { resetAt: 10 }];
+    const dups = findDuplicateYears(items, 'resetAt');
+    expect(dups.has(6)).toBe(true);
+    expect(dups.has(10)).toBe(false);
+  });
+
+  it('two expense resets in same year → that year flagged', () => {
+    const expenseResets = [
+      { id: 1, year: 5, monthly_expense: 50_000 },
+      { id: 2, year: 5, monthly_expense: 60_000 },
+    ];
+    const dups = findDuplicateYears(expenseResets);
+    expect(dups.has(5)).toBe(true);
+  });
+
+  it('two income resets in same year → that year flagged', () => {
+    const incomeResets = [
+      { id: 1, year: 8, monthly_income: 80_000 },
+      { id: 2, year: 8, monthly_income: 90_000 },
+    ];
+    const dups = findDuplicateYears(incomeResets);
+    expect(dups.has(8)).toBe(true);
+  });
+
+  it('expense and income resets can share a year (they are separate lists)', () => {
+    // Each list validated independently — sharing a year across different types is fine
+    const expenseResets = [{ id: 1, year: 5, monthly_expense: 50_000 }];
+    const incomeResets  = [{ id: 2, year: 5, monthly_income:  80_000 }];
+    expect(findDuplicateYears(expenseResets).size).toBe(0);
+    expect(findDuplicateYears(incomeResets).size).toBe(0);
+  });
+});
+
 // ─── 3. pvOfBigExpenses ──────────────────────────────────────────────────
 
 describe('pvOfBigExpenses', () => {

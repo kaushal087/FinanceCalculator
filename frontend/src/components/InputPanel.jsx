@@ -1,5 +1,6 @@
 import React, { useState, useCallback, memo } from 'react';
 import { formatIndianNumber } from '../utils/format';
+import { findDuplicateYears } from '../utils/calc';
 
 const INFLATION_PRESETS = [4, 5, 6, 7, 8];
 const RETURN_RATE_PRESETS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
@@ -10,6 +11,14 @@ const EXPENSE_RESET_PRESETS = [
   { label: 'Kids grow up',         emoji: '👶', year: 15 },
   { label: 'Semi-retirement',      emoji: '🌅', year: 10 },
   { label: 'Career break',         emoji: '⏸️', year: 8  },
+];
+
+const INCOME_RESET_PRESETS = [
+  { label: 'Job Change',    emoji: '💼', year: 3  },
+  { label: 'Promotion',     emoji: '🚀', year: 4  },
+  { label: 'Job Loss',      emoji: '📉', year: 5  },
+  { label: 'Freelance',     emoji: '🖥️', year: 6  },
+  { label: 'Early Retire',  emoji: '🏖️', year: 10 },
 ];
 
 // ─── Expense Reset Row ────────────────────────────────────────────────────
@@ -165,8 +174,13 @@ export default function InputPanel({
   onAddExpenseReset,
   onUpdateExpenseReset,
   onRemoveExpenseReset,
+  incomeResets,
+  onAddIncomeReset,
+  onUpdateIncomeReset,
+  onRemoveIncomeReset,
 }) {
-  const [showResets, setShowResets] = useState(false);
+  const [showResets,       setShowResets]       = useState(false);
+  const [showIncomeResets, setShowIncomeResets] = useState(false);
   // raw holds the in-progress string while the user is typing in a field.
   // Cleared on blur so the display reverts to formatted.
   const [raw, setRaw] = useState({});
@@ -252,6 +266,85 @@ export default function InputPanel({
             placeholder="1,00,000"
           />
         </div>
+        {/* ── Income Change Events (collapsible) ── */}
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setShowIncomeResets((p) => !p)}
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-teal-400 transition-colors"
+          >
+            <span className="text-[10px]">{showIncomeResets ? '▼' : '▶'}</span>
+            <span>Income change events</span>
+            {(incomeResets ?? []).length > 0 ? (
+              <span className="bg-teal-900/60 text-teal-300 border border-teal-700 rounded-full px-1.5 text-[10px] font-semibold">
+                {(incomeResets ?? []).length}
+              </span>
+            ) : (
+              <span className="text-slate-600 text-[10px]">(optional)</span>
+            )}
+          </button>
+
+          {showIncomeResets && (
+            <div className="mt-2 pl-3 border-l-2 border-teal-800/50 space-y-2">
+              <p className="text-xs text-slate-500 leading-relaxed">
+                From a set year your monthly income base resets — due to a job change, promotion,
+                job loss, or other life event. Growth continues from the new base after that year.
+                {' '}<span className="text-slate-400">Each year can have at most one income change.</span>
+              </p>
+
+              {/* Duplicate-year warning */}
+              {incomeDupYears.size > 0 && (
+                <div className="flex items-center gap-2 bg-red-900/30 border border-red-700 rounded-lg px-3 py-2 text-xs text-red-300">
+                  ⚠ Year{incomeDupYears.size > 1 ? 's' : ''}{' '}
+                  {[...incomeDupYears].sort((a, b) => a - b).join(', ')}{' '}
+                  {incomeDupYears.size > 1 ? 'each have' : 'has'} more than one income change — only the entry with the largest month value will be used. Remove duplicates to fix.
+                </div>
+              )}
+
+              {/* Quick presets */}
+              <div className="flex flex-wrap gap-1">
+                {INCOME_RESET_PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => onAddIncomeReset(p)}
+                    title={`${p.label} — from year ${p.year}`}
+                    className="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-teal-600 text-slate-400 hover:text-teal-300 rounded-lg px-2 py-1 transition-colors"
+                  >
+                    {p.emoji} {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Income reset rows */}
+              {(incomeResets ?? []).length > 0 && (
+                <div className="space-y-1.5">
+                  {(incomeResets ?? [])
+                    .slice()
+                    .sort((a, b) => Number(a.year) - Number(b.year))
+                    .map((ir) => (
+                      <IncomeResetRow
+                        key={ir.id}
+                        reset={ir}
+                        baseIncome={Number(inputs.monthly_income)}
+                        isDuplicateYear={incomeDupYears.has(Number(ir.year))}
+                        onUpdate={onUpdateIncomeReset}
+                        onRemove={onRemoveIncomeReset}
+                      />
+                    ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onAddIncomeReset()}
+                className="text-xs text-teal-400 hover:text-teal-300 border border-teal-800 hover:border-teal-600 rounded-lg px-3 py-1 transition-colors"
+              >
+                + Add income change
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Monthly Expense */}
@@ -296,6 +389,24 @@ export default function InputPanel({
                 {' '}<span className="text-slate-400">The % field shows change vs what inflation alone would produce at that year — so <strong>0% = no lifestyle change</strong>, only inflation.</span>
                 {' '}Edit either the ₹ or % field; the other updates automatically.
               </p>
+
+              {/* Duplicate-year warning for expense resets */}
+              {expenseDupYears.size > 0 && (
+                <div className="flex items-center gap-2 bg-red-900/30 border border-red-700 rounded-lg px-3 py-2 text-xs text-red-300">
+                  ⚠ Year{expenseDupYears.size > 1 ? 's' : ''}{' '}
+                  {[...expenseDupYears].sort((a, b) => a - b).join(', ')}{' '}
+                  {expenseDupYears.size > 1 ? 'each have' : 'has'} more than one expense change — only the entry with the largest month value will be used. Remove duplicates to fix.
+                </div>
+              )}
+
+              {/* Duplicate-year warning for expense resets */}
+              {expenseDupYears.size > 0 && (
+                <div className="flex items-center gap-2 bg-red-900/30 border border-red-700 rounded-lg px-3 py-2 text-xs text-red-300">
+                  ⚠ Year{expenseDupYears.size > 1 ? 's' : ''}{' '}
+                  {[...expenseDupYears].sort((a, b) => a - b).join(', ')}{' '}
+                  {expenseDupYears.size > 1 ? 'each have' : 'has'} more than one expense change — only the entry with the largest month value will be used. Remove duplicates to fix.
+                </div>
+              )}
 
               {/* Quick presets */}
               <div className="flex flex-wrap gap-1">
@@ -467,3 +578,144 @@ export default function InputPanel({
     </div>
   );
 }
+
+// ─── Income Reset Row ─────────────────────────────────────────────────────
+//
+// Shows the new monthly income for a given year and the % change vs the
+// original monthly income at year 0.
+const IncomeResetRow = memo(function IncomeResetRow({
+  reset, onUpdate, onRemove, baseIncome, isDuplicateYear,
+}) {
+  const [focusedField, setFocusedField] = useState(null); // 'amt' | 'pct' | null
+  const [rawAmt, setRawAmt] = useState('');
+  const [rawPct, setRawPct] = useState('');
+
+  // % change relative to the base (year-0) monthly income
+  const derivedPct = baseIncome > 0
+    ? ((Number(reset.monthly_income) / baseIncome) - 1) * 100
+    : 0;
+
+  // ── Amount field ──────────────────────────────────────────────────────
+  const handleAmtFocus = () => {
+    setRawAmt(String(reset.monthly_income ?? '').replace(/,/g, ''));
+    setFocusedField('amt');
+  };
+  const handleAmtChange = (val) => {
+    const digits = val.replace(/[^0-9]/g, '');
+    setRawAmt(digits === '' ? '' : Number(digits).toLocaleString('en-IN'));
+    if (digits !== '') onUpdate(reset.id, 'monthly_income', Number(digits));
+  };
+  const handleAmtBlur = () => {
+    const digits = rawAmt.replace(/[^0-9]/g, '');
+    onUpdate(reset.id, 'monthly_income', digits === '' ? 0 : Number(digits));
+    setRawAmt('');
+    setFocusedField(null);
+  };
+
+  // ── Percentage field ──────────────────────────────────────────────────
+  const handlePctFocus = () => {
+    setRawPct(derivedPct.toFixed(1));
+    setFocusedField('pct');
+  };
+  const handlePctChange = (val) => {
+    const cleaned = val.replace(/[^0-9.\-]/g, '');
+    setRawPct(cleaned);
+    const n = parseFloat(cleaned);
+    if (!isNaN(n) && baseIncome > 0) {
+      const newAmt = Math.round(baseIncome * (1 + n / 100));
+      if (newAmt >= 0) onUpdate(reset.id, 'monthly_income', newAmt);
+    }
+  };
+  const handlePctBlur = () => {
+    const n = parseFloat(rawPct);
+    if (!isNaN(n) && baseIncome > 0) {
+      onUpdate(reset.id, 'monthly_income', Math.max(0, Math.round(baseIncome * (1 + n / 100))));
+    }
+    setRawPct('');
+    setFocusedField(null);
+  };
+
+  const displayAmt = focusedField === 'amt'
+    ? rawAmt
+    : formatIndianNumber(reset.monthly_income);
+
+  const displayPct = focusedField === 'pct'
+    ? rawPct
+    : (derivedPct >= 0 ? '+' : '') + derivedPct.toFixed(1) + '%';
+
+  const pctColor = derivedPct < -0.05
+    ? 'text-red-400'
+    : derivedPct > 0.05
+      ? 'text-green-400'
+      : 'text-slate-400';
+
+  return (
+    <div className={`flex items-center gap-2 rounded-lg px-3 py-2 transition-colors border ${
+      isDuplicateYear
+        ? 'bg-red-900/20 border-red-700 hover:border-red-500'
+        : 'bg-slate-800/60 border-slate-700 hover:border-teal-700/50'
+    }`}>
+      {/* Year */}
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-slate-500 text-xs">Yr</span>
+        <input
+          type="number"
+          min={1} max={60}
+          className={`w-12 bg-slate-700 border rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none ${
+            isDuplicateYear ? 'border-red-600 focus:border-red-400' : 'border-slate-600 focus:border-teal-500'
+          }`}
+          value={reset.year}
+          onChange={(e) => onUpdate(reset.id, 'year', Number(e.target.value))}
+        />
+      </div>
+
+      {/* Arrow */}
+      <span className="text-slate-600 text-xs">→</span>
+
+      {/* ₹ Amount — editable */}
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-slate-500 text-xs">₹</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          className="w-24 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-100 focus:outline-none focus:border-teal-500"
+          value={displayAmt}
+          onChange={(e) => handleAmtChange(e.target.value)}
+          onFocus={handleAmtFocus}
+          onBlur={handleAmtBlur}
+        />
+      </div>
+
+      {/* Divider */}
+      <span className="text-slate-700 text-xs">|</span>
+
+      {/* % change vs base income */}
+      <input
+        type="text"
+        inputMode="decimal"
+        title={`% vs base income ₹${Math.round(baseIncome).toLocaleString('en-IN')}/mo`}
+        className={`w-16 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-center font-semibold focus:outline-none focus:border-teal-500 ${pctColor}`}
+        value={displayPct}
+        onChange={(e) => handlePctChange(e.target.value)}
+        onFocus={handlePctFocus}
+        onBlur={handlePctBlur}
+      />
+
+      {/* Label */}
+      <input
+        type="text"
+        placeholder="Label (e.g. Job Loss)"
+        className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-teal-500"
+        value={reset.label ?? ''}
+        onChange={(e) => onUpdate(reset.id, 'label', e.target.value)}
+      />
+
+      {/* Remove */}
+      <button
+        onClick={() => onRemove(reset.id)}
+        className="shrink-0 text-slate-600 hover:text-red-400 text-base leading-none transition-colors"
+        title="Remove"
+      >×</button>
+    </div>
+  );
+});

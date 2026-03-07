@@ -51,6 +51,60 @@ export function annualExpense(y, baseMonthlyExp, inflationPct) {
 }
 
 /**
+ * Annual income at year y, accounting for income resets (job change, promotion, job loss, etc.).
+ *
+ * Works just like annualExpenseWithResets: find the latest reset year ≤ y,
+ * use its monthly_income as the new base, and grow only the years *after* that reset.
+ *
+ * @param {number} y              - year index
+ * @param {object} inputs         - { monthly_income, income_growth_type,
+ *                                    income_growth_value, income_stop_year }
+ * @param {Array}  incomeResets   - array of { year: number, monthly_income: number }
+ * @returns {number}              - rupee amount
+ */
+export function annualIncomeWithResets(y, inputs, incomeResets) {
+  const stopY = Number(inputs.income_stop_year ?? 9999);
+  if (y > stopY) return 0;
+
+  const resets = (incomeResets || []).filter(
+    (r) => Number(r.monthly_income) >= 0 && Number(r.year) > 0 && Number(r.year) <= y,
+  );
+  if (resets.length === 0) return annualIncome(y, inputs);
+
+  // Pick the latest applicable reset
+  const latest = resets.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+  const resetYear = Number(latest.year);
+  const resetBase = Number(latest.monthly_income);
+  const igVal     = Number(inputs.income_growth_value);
+  const yearsAfterReset = y - resetYear;
+
+  return inputs.income_growth_type === 'percentage'
+    ? resetBase * 12 * Math.pow(1 + igVal / 100, yearsAfterReset)
+    : resetBase * 12 + igVal * 12 * yearsAfterReset;
+}
+
+/**
+ * Return the set of year values that appear more than once in an array of
+ * reset objects.  Works for both expense_resets and income_resets.
+ *
+ * @param {Array}  items    - array of reset objects
+ * @param {string} yearKey  - key whose value is the year (default: 'year')
+ * @returns {Set<number>}   - duplicate year values
+ */
+export function findDuplicateYears(items, yearKey = 'year') {
+  const counts = {};
+  (items || []).forEach((item) => {
+    const y = Number(item[yearKey]);
+    counts[y] = (counts[y] || 0) + 1;
+  });
+  return new Set(
+    Object.entries(counts)
+      .filter(([, c]) => c > 1)
+      .map(([y]) => Number(y)),
+  );
+}
+
+/**
  * Inflation-adjusted annual expense at year y, accounting for expense resets.
  *
  * An expense reset means: from a given year the monthly base expense changes
@@ -142,7 +196,7 @@ export function calcRequiredCorpusRaw(inputs, returnRate, overrideInflation) {
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
     const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
-    const inc = annualIncome(y, { ...inputs, inflation_rate: inf });
+    const inc = annualIncomeWithResets(y, { ...inputs, inflation_rate: inf }, inputs.income_resets);
     corpus += (exp - inc) / Math.pow(1 + r, y);
   }
 
@@ -225,7 +279,7 @@ export function simulateNetWorth(inputs, returnRatePct) {
 
   for (let y = 0; y <= stopY; y++) {
     const exp       = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
-    const inc       = annualIncome(y, inputs);
+    const inc       = annualIncomeWithResets(y, inputs, inputs.income_resets);
     const bigExp    = bigExpMap[y] || 0;
     const bigInc    = bigIncMap[y] || 0;
 
@@ -314,8 +368,8 @@ export function incomeCrossoverYear(inputs, returnRatePct) {
   const baseExp = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
   for (let y = 1; y <= stopY; y++) {
-    const inc = annualIncome(y, inputs);
-    const exp = annualExpense(y, baseExp, inflation);
+    const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
+    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
     if (inc >= exp) return y;
   }
   return null;
