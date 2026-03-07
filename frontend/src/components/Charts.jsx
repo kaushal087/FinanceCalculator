@@ -120,15 +120,17 @@ export function CurrentNWChart({ inputs }) {
       'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
     });
 
-    let nw = currentNW; // NOT clamped — allow negative
+    let nw = currentNW; // NOT clamped — debt compounding + income surplus paying it off is correct
     for (let y = 1; y <= stopY; y++) {
       const expense      = annualExpense(y, baseExp, inflation);
       const income       = annualIncome(y, inputs);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
 
+      // When nw < 0 (debt): nw*(1+r) makes debt grow; income surplus reduces it.
+      // This is correct: positive NW compounds as investments, negative NW compounds as debt.
+      // If income > expense, surplus pays down debt and eventually NW turns positive — intended.
       nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
-      // No clamp — negative net worth is allowed
       rows.push({
         year: y,
         'Net Worth':       Math.round(nw),
@@ -149,6 +151,9 @@ export function CurrentNWChart({ inputs }) {
     return null;
   }, [data, r, baseExp, inflation]);
 
+  // Compute min NW in the data to shade the negative zone
+  const minNW = useMemo(() => Math.min(...data.map((d) => d['Net Worth'])), [data]);
+
   if (!data.length) return null;
 
   const gap = requiredCorpus - currentNW;
@@ -163,6 +168,7 @@ export function CurrentNWChart({ inputs }) {
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Starting from {formatCompact(currentNW)} · {midRate}% return · {inflation}% inflation
+            {currentNW < 0 && <span className="text-red-400 ml-1">(Debt: compounding at {midRate}%, reduced by income surplus)</span>}
           </p>
         </div>
         <div className={`text-right rounded-xl px-4 py-2 border ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
@@ -195,8 +201,19 @@ export function CurrentNWChart({ inputs }) {
           <Tooltip content={<DualTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8', paddingTop: 8 }} />
 
+          {/* Red shade for the negative-NW zone */}
+          {minNW < 0 && (
+            <ReferenceArea
+              y1={minNW * 1.05} y2={0}
+              fill="#f87171" fillOpacity={0.06}
+              stroke="none"
+            />
+          )}
+
           {/* ₹0 baseline */}
-          <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
+          <ReferenceLine y={0} stroke="#f87171" strokeDasharray="3 2" strokeOpacity={0.5}
+            label={minNW < 0 ? { value: '₹0 — debt fully paid off when line crosses here', fill: '#f87171', fontSize: 9, position: 'insideBottomLeft' } : undefined}
+          />
 
           {/* Required corpus horizontal reference */}
           <ReferenceLine
@@ -233,6 +250,7 @@ export function CurrentNWChart({ inputs }) {
         <span><span className="text-indigo-400 font-semibold">━━ Net Worth</span> — starting from your current {formatCompact(currentNW)}</span>
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted</span>
         <span><span className="text-violet-400 font-semibold">╌╌ Target</span> — required corpus to sustain lifestyle</span>
+        {currentNW < 0 && <span className="text-red-400">⚠ Red zone = net debt. NW turns positive when income surplus pays off debt.</span>}
         {freedomYear != null
           ? <span className="text-yellow-400">🏁 Returns cover expenses from year {freedomYear}</span>
           : <span className="text-slate-500">Freedom not reached within {stopY}-yr horizon at current trajectory</span>
@@ -296,9 +314,11 @@ export function IncomeExpenseChart({ inputs }) {
 
       // Net worth: compounds previous year's net worth, applies all income
       // (regular + big), subtracts expenses and big expenses
+      // No clamp — if corpus goes negative mid-path (e.g. big expense year) it should
+      // recover via investment returns + income, exactly as the DCF math expects.
+      // Clamping at 0 was causing a false rebound: after hitting 0 the income surplus
+      // would create a phantom positive NW growth.
       nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
-      // Clamp: corpus cannot go negative in real life (once empty, stop withdrawing)
-      nw = Math.max(nw, 0);
 
       rows.push({
         year: y,
@@ -308,13 +328,6 @@ export function IncomeExpenseChart({ inputs }) {
         'Annual Expenses': Math.round(expense + bigExpAtYear),
       });
     }
-    // One extra point to show income dropping to 0 after the horizon
-    rows.push({
-      year: stopY + 1,
-      'Net Worth':       0,
-      'Annual Income':   0,
-      'Annual Expenses': Math.round(annualExpense(stopY + 1, baseExp, inflation)),
-    });
     return rows;
   }, [inputs, rawCorpusForSim, r, stopY, baseExp, inflation]);
 
@@ -463,8 +476,8 @@ export function ComparativeNetWorthChart({ inputs }) {
   const baseExp = Number(inputs?.monthly_expense ?? 0);
   const currentNW = Number(inputs?.current_networth ?? 0);
 
-  const { chartData, lines, freedomRange } = useMemo(() => {
-    if (!inputs) return { chartData: [], lines: [], freedomRange: null };
+  const { chartData, lines, freedomInfos } = useMemo(() => {
+    if (!inputs) return { chartData: [], lines: [], freedomInfos: [] };
 
     const bigExpMap = {};
     (inputs.big_expenses || []).forEach((be) => {
@@ -478,7 +491,8 @@ export function ComparativeNetWorthChart({ inputs }) {
     });
 
     const scenarioLines = [];
-    const freedomYears = [];
+    // Track per-scenario freedom year with color for individual markers
+    const freedomInfos = [];
 
     for (const ret of COMP_RETURNS) {
       for (const inf of COMP_INFLATIONS) {
@@ -504,16 +518,18 @@ export function ComparativeNetWorthChart({ inputs }) {
           // No clamp — allow negative
           yearlyNW[y] = Math.round(nw);
 
-          // Freedom: first year returns alone exceed expenses
-          if (scenarioFreedomYear === null && nw * r >= annualExpense(y, baseExp, inf)) {
+          // Freedom: first year returns alone exceed expenses (requires positive NW)
+          if (scenarioFreedomYear === null && nw > 0 && nw * r >= annualExpense(y, baseExp, inf)) {
             scenarioFreedomYear = y;
           }
         }
 
-        if (scenarioFreedomYear !== null) freedomYears.push(scenarioFreedomYear);
-
         const color = RETURN_COLORS[ret][INF_SHADE[inf]];
-        scenarioLines.push({ key, label, yearlyNW, color, dash: INF_DASHES[inf] });
+        if (scenarioFreedomYear !== null) {
+          freedomInfos.push({ key, color, year: scenarioFreedomYear, label });
+        }
+
+        scenarioLines.push({ key, label, yearlyNW, color, dash: INF_DASHES[inf], freedomYear: scenarioFreedomYear });
       }
     }
 
@@ -527,11 +543,7 @@ export function ComparativeNetWorthChart({ inputs }) {
       data.push(row);
     }
 
-    const fRange = freedomYears.length
-      ? { min: Math.min(...freedomYears), max: Math.max(...freedomYears) }
-      : null;
-
-    return { chartData: data, lines: scenarioLines, freedomRange: fRange };
+    return { chartData: data, lines: scenarioLines, freedomInfos };
   }, [inputs, stopY, baseExp, currentNW]);
 
   if (!inputs) return null;
@@ -586,30 +598,8 @@ export function ComparativeNetWorthChart({ inputs }) {
           />
           <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
 
-          {/* Freedom zone band */}
-          {freedomRange && freedomRange.min === freedomRange.max && (
-            <ReferenceLine
-              x={freedomRange.min}
-              stroke="#fbbf24" strokeDasharray="4 2"
-              label={{ value: `🏁 Freedom Yr ${freedomRange.min}`, fill: '#fbbf24', fontSize: 10, position: 'insideTopLeft' }}
-            />
-          )}
-          {freedomRange && freedomRange.min !== freedomRange.max && (
-            <>
-              <ReferenceArea
-                x1={freedomRange.min} x2={freedomRange.max}
-                fill="#fbbf24" fillOpacity={0.07}
-                stroke="#fbbf24" strokeOpacity={0.3} strokeDasharray="4 2"
-              />
-              <ReferenceLine
-                x={freedomRange.min}
-                stroke="#fbbf24" strokeDasharray="4 2"
-                label={{ value: `🏁 Freedom Yr ${freedomRange.min}–${freedomRange.max}`, fill: '#fbbf24', fontSize: 10, position: 'insideTopLeft' }}
-              />
-            </>
-          )}
-
-          {lines.map(({ key, color, dash }) => (
+          {/* Individual freedom year dot on each scenario line — rendered before lines so dots appear on top */}
+          {lines.map(({ key, color, dash, freedomYear }) => (
             <Line
               key={key}
               type="monotone"
@@ -617,8 +607,18 @@ export function ComparativeNetWorthChart({ inputs }) {
               stroke={color}
               strokeWidth={1.8}
               strokeDasharray={dash}
-              dot={false}
               isAnimationActive={false}
+              dot={(props) => {
+                const { cx, cy, payload } = props;
+                if (freedomYear == null || payload.year !== freedomYear) return null;
+                return (
+                  <g key={`fd-${key}`}>
+                    <circle cx={cx} cy={cy} r={6} fill={color} stroke="#0f172a" strokeWidth={2} />
+                    <circle cx={cx} cy={cy} r={3} fill="#fbbf24" />
+                  </g>
+                );
+              }}
+              activeDot={{ r: 4 }}
             />
           ))}
         </ComposedChart>
@@ -628,8 +628,8 @@ export function ComparativeNetWorthChart({ inputs }) {
         <span>All 9 lines start from your current net worth of {formatCompact(currentNW)}</span>
         <span>Higher return → higher net worth (same color family)</span>
         <span>Higher inflation → faster depletion (darker shade, dashed)</span>
-        {freedomRange
-          ? <span className="text-yellow-400">🏁 Freedom zone: year {freedomRange.min}{freedomRange.min !== freedomRange.max ? `–${freedomRange.max}` : ''} (returns cover expenses across scenarios)</span>
+        {freedomInfos.length > 0
+          ? <span className="text-yellow-400">🏁 Each dot on a line = that scenario's financial freedom year (returns cover expenses). Range: yr {Math.min(...freedomInfos.map(f => f.year))}–{Math.max(...freedomInfos.map(f => f.year))}</span>
           : <span>Freedom not reached within {stopY}-yr horizon across all 9 scenarios</span>
         }
       </div>
