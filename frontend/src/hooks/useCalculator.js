@@ -20,12 +20,17 @@ const DEFAULT_STATE = {
 
 /**
  * Priority: URL params (shared link) → localStorage → hardcoded defaults.
- * URL params are overlaid on top of localStorage so a shared link always
- * reflects what the sender intended, but any prior local edits seed the rest.
+ *
+ * - If URL has query params, those override localStorage (shared links work correctly).
+ * - Otherwise, localStorage is used as-is (no unnecessary transformation).
  */
 function getInitialState() {
   const persisted = loadState();
-  return decodeURLToState(persisted ?? DEFAULT_STATE);
+  // Only pass through decodeURLToState when there are actual URL params in the address bar.
+  if (window.location.search.length > 1) {
+    return decodeURLToState(persisted ?? DEFAULT_STATE);
+  }
+  return persisted ?? DEFAULT_STATE;
 }
 
 export function useCalculator() {
@@ -36,15 +41,18 @@ export function useCalculator() {
   const [error, setError] = useState(null);
   const debounceRef = useRef(null);
   const displayDebounceRef = useRef(null);
-  const saveDebounceRef = useRef(null);
 
-  // Persist inputs to localStorage (debounced 500 ms) on every change.
+  // Persist inputs to localStorage immediately (synchronous) on every change.
+  // No debounce — we want the latest value in storage before any potential page unload.
   useEffect(() => {
-    if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
-    saveDebounceRef.current = setTimeout(() => {
-      saveState(inputs);
-    }, 500);
-    return () => clearTimeout(saveDebounceRef.current);
+    saveState(inputs);
+  }, [inputs]);
+
+  // Belt-and-suspenders: also save on tab close / navigate away.
+  useEffect(() => {
+    const handleUnload = () => saveState(inputs);
+    window.addEventListener('beforeunload', handleUnload);
+    return () => window.removeEventListener('beforeunload', handleUnload);
   }, [inputs]);
 
   const calculate = useCallback(async (inp) => {
