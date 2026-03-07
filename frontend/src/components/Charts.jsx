@@ -8,6 +8,7 @@ import { formatCompact, formatINR } from '../utils/format';
 import {
   annualIncome,
   annualExpense,
+  annualExpenseWithResets,
   calcRequiredCorpusRaw,
   calcRequiredCorpus,
   calcExpenseOnlyCorpus,
@@ -56,12 +57,12 @@ export function CurrentNWChart({ inputs }) {
     rows.push({
       year: 0,
       'Net Worth':       Math.round(currentNW),
-      'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
+      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets)),
     });
 
     let nw = currentNW; // NOT clamped — debt compounding + income surplus paying it off is correct
     for (let y = 1; y <= stopY; y++) {
-      const expense      = annualExpense(y, baseExp, inflation);
+      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
       const income       = annualIncome(y, inputs);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
@@ -73,7 +74,7 @@ export function CurrentNWChart({ inputs }) {
       rows.push({
         year: y,
         'Net Worth':       Math.round(nw),
-        'Annual Expenses': Math.round(annualExpense(y, baseExp, inflation) + bigExpAtYear),
+        'Annual Expenses': Math.round(annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + bigExpAtYear),
       });
     }
     return rows;
@@ -87,7 +88,7 @@ export function CurrentNWChart({ inputs }) {
     if (realR <= 0) return null; // can't be free if real return ≤ 0
     for (const row of data) {
       if (row.year === 0) continue;
-      const exp = annualExpense(row.year, baseExp, inflation);
+      const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets);
       if (row['Net Worth'] > 0 && row['Net Worth'] * realR >= exp) return row.year;
     }
     return null;
@@ -202,7 +203,7 @@ export function IncomeExpenseChart({ inputs }) {
     rows.push({
       year: 0,
       'Corpus Balance':  Math.round(requiredCorpus),
-      'Annual Expenses': Math.round(annualExpense(0, baseExp, inflation)),
+      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets)),
     });
 
     // Simulation: corpus compounds, expenses withdrawn, big income windfalls added.
@@ -210,7 +211,7 @@ export function IncomeExpenseChart({ inputs }) {
     // Result: corpus reaches exactly ₹0 at year stopY (by DCF construction).
     let nw = requiredCorpus;
     for (let y = 1; y <= stopY; y++) {
-      const expense      = annualExpense(y, baseExp, inflation);
+      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
 
@@ -366,7 +367,7 @@ export function ComparativeNetWorthChart({ inputs }) {
         let scenarioFreedomYear = null;
 
         for (let y = 1; y <= stopY; y++) {
-          const expense      = annualExpense(y, baseExp, inf);
+          const expense      = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
           const income       = annualIncome(y, overrideInputs);
           const bigExpAtYear = bigExpMap[y] || 0;
           const bigIncAtYear = bigIncMap[y] || 0;
@@ -378,7 +379,7 @@ export function ComparativeNetWorthChart({ inputs }) {
           // Freedom: first year real returns alone cover inflation-growing expenses forever.
           // Gordon Growth perpetuity: NW * (r_nominal - r_inflation) >= expense
           const realRate = r - inf / 100;
-          if (scenarioFreedomYear === null && nw > 0 && realRate > 0 && nw * realRate >= annualExpense(y, baseExp, inf)) {
+          if (scenarioFreedomYear === null && nw > 0 && realRate > 0 && nw * realRate >= annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets)) {
             scenarioFreedomYear = y;
           }
         }

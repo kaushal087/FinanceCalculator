@@ -99,6 +99,9 @@ export default function App() {
     addBigIncome,
     updateBigIncome,
     removeBigIncome,
+    addExpenseReset,
+    updateExpenseReset,
+    removeExpenseReset,
   } = useCalculator();
 
   const apiResults = results?.results || null;
@@ -153,6 +156,10 @@ export default function App() {
             <InputPanel
               inputs={inputs}
               updateInput={updateInput}
+              expenseResets={inputs.expense_resets ?? []}
+              onAddExpenseReset={addExpenseReset}
+              onUpdateExpenseReset={updateExpenseReset}
+              onRemoveExpenseReset={removeExpenseReset}
             />
             <BigExpensePlanner
               expenses={inputs.big_expenses}

@@ -50,6 +50,35 @@ export function annualExpense(y, baseMonthlyExp, inflationPct) {
   return Number(baseMonthlyExp) * 12 * Math.pow(1 + inflationPct / 100, y);
 }
 
+/**
+ * Inflation-adjusted annual expense at year y, accounting for expense resets.
+ *
+ * An expense reset means: from a given year the monthly base expense changes
+ * (e.g. moving cities, buying a house, kids leaving home). Inflation continues
+ * at the same rate from the new base, compounding only the years *after* the reset.
+ *
+ * Implementation: find the latest reset year ≤ y, use its monthly_expense as
+ * the new base and compound only (y − resetYear) extra years of inflation.
+ *
+ * @param {number} y              - year index
+ * @param {number} baseMonthlyExp - original monthly expense at year 0 (₹)
+ * @param {number} inflationPct   - inflation rate in percent (e.g. 6 for 6%)
+ * @param {Array}  expenseResets  - array of { year: number, monthly_expense: number }
+ * @returns {number}
+ */
+export function annualExpenseWithResets(y, baseMonthlyExp, inflationPct, expenseResets) {
+  const resets = (expenseResets || []).filter(
+    (r) => Number(r.monthly_expense) > 0 && Number(r.year) > 0 && Number(r.year) <= y,
+  );
+  if (resets.length === 0) return annualExpense(y, baseMonthlyExp, inflationPct);
+
+  // Pick the latest applicable reset
+  const latest = resets.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+  const resetYear = Number(latest.year);
+  const resetBase = Number(latest.monthly_expense);
+  return resetBase * 12 * Math.pow(1 + inflationPct / 100, y - resetYear);
+}
+
 // ─── Present-value helpers ─────────────────────────────────────────────────
 
 /**
@@ -112,7 +141,7 @@ export function calcRequiredCorpusRaw(inputs, returnRate, overrideInflation) {
 
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpense(y, baseExp, inf);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
     const inc = annualIncome(y, { ...inputs, inflation_rate: inf });
     corpus += (exp - inc) / Math.pow(1 + r, y);
   }
@@ -158,7 +187,7 @@ export function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
 
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
-    corpus += annualExpense(y, baseExp, inf) / Math.pow(1 + r, y);
+    corpus += annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) / Math.pow(1 + r, y);
   }
 
   corpus += pvOfBigExpenses(inputs.big_expenses, returnRate);
@@ -195,7 +224,7 @@ export function simulateNetWorth(inputs, returnRatePct) {
   let nw = startNW;
 
   for (let y = 0; y <= stopY; y++) {
-    const exp       = annualExpense(y, baseExp, inflation);
+    const exp       = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
     const inc       = annualIncome(y, inputs);
     const bigExp    = bigExpMap[y] || 0;
     const bigInc    = bigIncMap[y] || 0;
@@ -236,10 +265,10 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
   const rows = [];
   let corpus = startCorpus;
 
-  rows.push({ year: 0, corpus: Math.round(corpus), expense: Math.round(annualExpense(0, baseExp, inflation)) });
+  rows.push({ year: 0, corpus: Math.round(corpus), expense: Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets)) });
 
   for (let y = 1; y <= stopY; y++) {
-    const exp    = annualExpense(y, baseExp, inflation);
+    const exp    = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
     const bigExp = bigExpMap[y] || 0;
     const bigInc = bigIncMap[y] || 0;
     corpus = corpus * (1 + r) - exp - bigExp + bigInc;
@@ -260,14 +289,14 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
  * @param {number} inflationPct
  * @returns {number|null}
  */
-export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct) {
+export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct, expenseResets) {
   const r     = returnRatePct / 100;
   const inf   = inflationPct / 100;
   const realR = r - inf; // real return rate (Gordon Growth perpetuity)
   if (realR <= 0) return null; // real return must be positive for perpetual freedom
   for (const row of nwRows) {
     if (row.year === 0) continue;
-    const exp = annualExpense(row.year, baseMonthlyExp, inflationPct);
+    const exp = annualExpenseWithResets(row.year, baseMonthlyExp, inflationPct, expenseResets);
     // NW * realR >= expense → corpus returns cover inflation-adjusted expenses forever
     if (row.nw > 0 && row.nw * realR >= exp) return row.year;
   }

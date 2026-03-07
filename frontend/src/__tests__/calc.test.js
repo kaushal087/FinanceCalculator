@@ -11,6 +11,7 @@ import { describe, it, expect } from 'vitest';
 import {
   annualIncome,
   annualExpense,
+  annualExpenseWithResets,
   pvOfBigExpenses,
   pvOfBigIncomes,
   calcRequiredCorpusRaw,
@@ -124,7 +125,120 @@ describe('annualExpense', () => {
     expect(annualExpense(0, 50_000, 3)).toBeCloseTo(annualExpense(0, 50_000, 8));
   });
 });
+// ─── 2b. annualExpenseWithResets ────────────────────────────────────────────────
 
+describe('annualExpenseWithResets', () => {
+  it('no resets → identical to annualExpense', () => {
+    for (const y of [0, 1, 5, 10]) {
+      expect(annualExpenseWithResets(y, 70_000, 6, [])).toBeCloseTo(
+        annualExpense(y, 70_000, 6)
+      );
+    }
+  });
+
+  it('null/undefined resets → fallback to plain annualExpense', () => {
+    expect(annualExpenseWithResets(5, 70_000, 6, null)).toBeCloseTo(
+      annualExpense(5, 70_000, 6)
+    );
+    expect(annualExpenseWithResets(5, 70_000, 6, undefined)).toBeCloseTo(
+      annualExpense(5, 70_000, 6)
+    );
+  });
+
+  it('reset in the future (year > y) is ignored', () => {
+    const resets = [{ year: 10, monthly_expense: 50_000 }];
+    // At year 5, reset at year 10 hasn’t happened yet
+    expect(annualExpenseWithResets(5, 70_000, 6, resets)).toBeCloseTo(
+      annualExpense(5, 70_000, 6)
+    );
+  });
+
+  it('reset at year 0 is ignored (only year > 0 resets apply)', () => {
+    const resets = [{ year: 0, monthly_expense: 50_000 }];
+    expect(annualExpenseWithResets(5, 70_000, 6, resets)).toBeCloseTo(
+      annualExpense(5, 70_000, 6)
+    );
+  });
+
+  it('reset at exact year y uses the reset base with 0 extra inflation years', () => {
+    // Reset at year 5 to 50k → at y=5: 50000*12*(1.06^0) = 600000
+    const resets = [{ year: 5, monthly_expense: 50_000 }];
+    expect(annualExpenseWithResets(5, 70_000, 6, resets)).toBeCloseTo(50_000 * 12);
+  });
+
+  it('inflates from the reset base (not original base) after a reset', () => {
+    // Reset at year 5 to 50k. At year 7: 50000*12*(1.06^2)
+    const resets = [{ year: 5, monthly_expense: 50_000 }];
+    const expected = 50_000 * 12 * Math.pow(1.06, 2);
+    expect(annualExpenseWithResets(7, 70_000, 6, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('result is lower than original annualExpense when reset reduces the base', () => {
+    const resets = [{ year: 3, monthly_expense: 40_000 }]; // 40k < 70k original
+    // at year 10: reset gives 40k*(1.06^7); original gives 70k*(1.06^10)
+    const withReset = annualExpenseWithResets(10, 70_000, 6, resets);
+    const withoutReset = annualExpense(10, 70_000, 6);
+    expect(withReset).toBeLessThan(withoutReset);
+  });
+
+  it('result can be higher than original if reset raises the base', () => {
+    const resets = [{ year: 3, monthly_expense: 100_000 }]; // 100k > 70k original
+    const withReset = annualExpenseWithResets(10, 70_000, 6, resets);
+    const withoutReset = annualExpense(10, 70_000, 6);
+    expect(withReset).toBeGreaterThan(withoutReset);
+  });
+
+  it('multiple resets: only the latest one at or before y applies', () => {
+    // Reset at yr 3 to 50k, then at yr 7 to 40k. At y=10: should use yr 7 reset.
+    const resets = [
+      { year: 3, monthly_expense: 50_000 },
+      { year: 7, monthly_expense: 40_000 },
+    ];
+    // At y=10: 40000*12*(1.06^3)
+    const expected = 40_000 * 12 * Math.pow(1.06, 3);
+    expect(annualExpenseWithResets(10, 70_000, 6, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('at year between two resets: uses the earlier reset as base', () => {
+    // Reset at yr 3 to 50k, yr 7 to 40k. At y=5: uses yr-3 reset
+    const resets = [
+      { year: 3, monthly_expense: 50_000 },
+      { year: 7, monthly_expense: 40_000 },
+    ];
+    // At y=5: 50000*12*(1.06^2)
+    const expected = 50_000 * 12 * Math.pow(1.06, 2);
+    expect(annualExpenseWithResets(5, 70_000, 6, resets)).toBeCloseTo(expected, 0);
+  });
+
+  it('reset with 0 inflation still inflates zero extra years from reset year', () => {
+    const resets = [{ year: 4, monthly_expense: 60_000 }];
+    // 0% inflation: expense stays flat from reset year
+    expect(annualExpenseWithResets(8, 70_000, 0, resets)).toBeCloseTo(60_000 * 12);
+  });
+
+  it('year 0 always uses original base regardless of resets', () => {
+    const resets = [{ year: 5, monthly_expense: 30_000 }];
+    // year 0 means no resets apply (all reset years > 0)
+    expect(annualExpenseWithResets(0, 70_000, 6, resets)).toBeCloseTo(70_000 * 12);
+  });
+
+  it('reset with monthly_expense of 0 is ignored (treated as invalid)', () => {
+    const resets = [{ year: 3, monthly_expense: 0 }]; // invalid reset (0)
+    // Should fall back to original base
+    expect(annualExpenseWithResets(5, 70_000, 6, resets)).toBeCloseTo(
+      annualExpense(5, 70_000, 6)
+    );
+  });
+
+  it('lower corpus needed when expense is reset downward mid-horizon', () => {
+    // With a reset at year 5 to 40k (from 70k), total PV of expenses should be lower
+    const baseInputs = { ...BASE, expense_resets: [] };
+    const resetInputs = { ...BASE, expense_resets: [{ id: 1, year: 5, monthly_expense: 40_000 }] };
+    const corpusBase  = calcExpenseOnlyCorpus(baseInputs, 8);
+    const corpusReset = calcExpenseOnlyCorpus(resetInputs, 8);
+    expect(corpusReset).toBeLessThan(corpusBase);
+  });
+});
 // ─── 3. pvOfBigExpenses ──────────────────────────────────────────────────
 
 describe('pvOfBigExpenses', () => {

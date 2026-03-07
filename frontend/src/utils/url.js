@@ -28,6 +28,9 @@ export function encodeStateToURL(state) {
   if (state.big_incomes && state.big_incomes.length > 0) {
     params.set('bi', JSON.stringify(state.big_incomes));
   }
+  if (state.expense_resets && state.expense_resets.length > 0) {
+    params.set('er', JSON.stringify(state.expense_resets));
+  }
   return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
 }
 
@@ -46,6 +49,9 @@ export function decodeURLToState(defaults) {
   }
   if (params.get('bi')) {
     try { state.big_incomes = JSON.parse(params.get('bi')); } catch {}
+  }
+  if (params.get('er')) {
+    try { state.expense_resets = JSON.parse(params.get('er')); } catch {}
   }
   return state;
 }

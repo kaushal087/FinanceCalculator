@@ -12,6 +12,7 @@ const DEFAULT_STATE = {
   current_networth: 0,
   big_expenses: [],
   big_incomes: [],
+  expense_resets: [],
   projection_years: 45,
   income_stop_year: 45,
 };
@@ -127,6 +128,37 @@ export function useCalculator() {
     }));
   }, []);
 
+  const addExpenseReset = useCallback((preset) => {
+    setInputs((prev) => ({
+      ...prev,
+      expense_resets: [
+        ...prev.expense_resets,
+        {
+          id: Date.now(),
+          label:           preset?.label           ?? '',
+          year:            preset?.year            ?? 5,
+          monthly_expense: preset?.monthly_expense ?? Math.round(Number(prev.monthly_expense) * 0.8),
+        },
+      ],
+    }));
+  }, []);
+
+  const updateExpenseReset = useCallback((id, field, value) => {
+    setInputs((prev) => ({
+      ...prev,
+      expense_resets: prev.expense_resets.map((er) =>
+        er.id === id ? { ...er, [field]: value } : er
+      ),
+    }));
+  }, []);
+
+  const removeExpenseReset = useCallback((id) => {
+    setInputs((prev) => ({
+      ...prev,
+      expense_resets: prev.expense_resets.filter((er) => er.id !== id),
+    }));
+  }, []);
+
   return {
     inputs,
     debouncedInputs,
@@ -140,5 +172,8 @@ export function useCalculator() {
     addBigIncome,
     updateBigIncome,
     removeBigIncome,
+    addExpenseReset,
+    updateExpenseReset,
+    removeExpenseReset,
   };
 }
