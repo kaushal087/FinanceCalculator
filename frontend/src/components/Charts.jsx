@@ -334,24 +334,24 @@ export function IncomeExpenseChart({ inputs }) {
 
   return (
     <div className="card space-y-4">
-      {/* Header + corpus badge */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
-            <span>📉</span> Expense-Only Corpus — Full Depletion Over {stopY} Years
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Purely expense-driven. No income considered. Corpus compounds at {midRate}% and is drawn down by inflation-adjusted expenses · ends at ₹0 at year {stopY}.
-          </p>
-        </div>
-        <div className="text-right bg-blue-950/50 border border-blue-700 rounded-xl px-4 py-2">
+      {/* Header */}
+      <div>
+        <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+          <span>📉</span> Expense-Only Corpus — Full Depletion Over {stopY} Years
+        </h3>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Purely expense-driven. No income considered. Corpus compounds at {midRate}% and is drawn down by inflation-adjusted expenses · ends at ₹0 at year {stopY}.
+        </p>
+      </div>
+
+      {/* Chart with badge overlaid top-right */}
+      <div className="relative">
+        <div className="absolute top-2 right-2 z-10 text-right bg-blue-950/80 border border-blue-700 rounded-xl px-4 py-2 shadow-lg backdrop-blur-sm">
           <p className="text-xs text-slate-400">Required Corpus Today</p>
           <p className="text-3xl font-extrabold text-blue-400 leading-tight">{formatCompact(requiredCorpus)}</p>
           <p className="text-xs text-slate-400">corpus → ₹0 at year {stopY} (expense-only)</p>
         </div>
-      </div>
-
-      <ResponsiveContainer width="100%" height={380}>
+        <ResponsiveContainer width="100%" height={380}>
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
           <defs>
             <linearGradient id="nwGrad" x1="0" y1="0" x2="0" y2="1">
@@ -401,7 +401,8 @@ export function IncomeExpenseChart({ inputs }) {
             isAnimationActive={false}
           />
         </ComposedChart>
-      </ResponsiveContainer>
+        </ResponsiveContainer>
+      </div>
 
       <div className="flex flex-wrap gap-5 justify-center text-xs text-slate-400 pt-1 border-t border-slate-800">
         <span><span className="text-blue-400 font-semibold">━━ Corpus Balance</span> — starts at expense-only corpus, depletes to ₹0 at year {stopY}</span>
