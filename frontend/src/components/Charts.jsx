@@ -341,7 +341,7 @@ export function IncomeExpenseChart({ inputs }) {
             <span>📉</span> Expense-Only Corpus — Full Depletion Over {stopY} Years
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Purely expense-driven. No income considered. Corpus compounds at {midRate}% and is drawn down by inflation-adjusted expenses · ends at ₹0 at year {stopY}.
+            Corpus needed if you earn no regular income — funds all expenses until year {stopY}.
           </p>
         </div>
         <div className="text-right bg-blue-950/50 border border-blue-700 rounded-xl px-4 py-2">
