@@ -21,6 +21,7 @@ const MOCK_INPUTS = {
   return_rate: 8,
   big_expenses: [],
   big_incomes: [],
+  expense_resets: [],
 };
 
 const MOCK_RESULTS = {
@@ -87,9 +88,11 @@ describe('InputPanel', () => {
       <InputPanel
         inputs={MOCK_INPUTS}
         updateInput={updateInput}
+        expenseResets={[]}
       />
     );
-    expect(screen.getByDisplayValue('100000')).toBeInTheDocument();
+    // monthly_expense=70000 is formatted as '70,000' (Indian notation)
+    expect(screen.getByDisplayValue('70,000')).toBeInTheDocument();
   });
 
   it('renders monthly income input', () => {
@@ -98,9 +101,11 @@ describe('InputPanel', () => {
       <InputPanel
         inputs={MOCK_INPUTS}
         updateInput={updateInput}
+        expenseResets={[]}
       />
     );
-    expect(screen.getByDisplayValue('50000')).toBeInTheDocument();
+    // monthly_income=100000 is formatted as '1,00,000' (Indian notation)
+    expect(screen.getByDisplayValue('1,00,000')).toBeInTheDocument();
   });
 
   it('calls updateInput when expense changes', () => {
@@ -109,10 +114,11 @@ describe('InputPanel', () => {
       <InputPanel
         inputs={MOCK_INPUTS}
         updateInput={updateInput}
+        expenseResets={[]}
       />
     );
-    const inputs = screen.getAllByDisplayValue('100000');
-    fireEvent.change(inputs[0], { target: { value: '120000' } });
+    const incomeInput = screen.getByDisplayValue('70,000');
+    fireEvent.change(incomeInput, { target: { value: '120000' } });
     expect(updateInput).toHaveBeenCalledWith('monthly_expense', 120000);
   });
 
@@ -122,10 +128,12 @@ describe('InputPanel', () => {
       <InputPanel
         inputs={MOCK_INPUTS}
         updateInput={updateInput}
+        expenseResets={[]}
       />
     );
     // The return_rate numeric input should show 8 (our default)
-    expect(screen.getByDisplayValue('8')).toBeInTheDocument();
+    // income_growth_value is also 8, so multiple inputs match — just confirm at least one exists
+    expect(screen.getAllByDisplayValue('8').length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows inflation dropdown with correct value', () => {
@@ -134,6 +142,7 @@ describe('InputPanel', () => {
       <InputPanel
         inputs={MOCK_INPUTS}
         updateInput={updateInput}
+        expenseResets={[]}
       />
     );
     // Inflation rate input should show 6
@@ -153,7 +162,7 @@ describe('BigExpensePlanner', () => {
         onRemove={vi.fn()}
       />
     );
-    expect(screen.getByText(/No big expenses added/i)).toBeInTheDocument();
+    expect(screen.getByText(/No big expenses yet/i)).toBeInTheDocument();
   });
 
   it('calls onAdd when button clicked', () => {
@@ -166,7 +175,7 @@ describe('BigExpensePlanner', () => {
         onRemove={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByText(/Add Expense/i));
+    fireEvent.click(screen.getByRole('button', { name: /\+ Add Expense/i }));
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
@@ -306,10 +315,10 @@ describe('ShareBar', () => {
     window.history.replaceState = vi.fn();
   });
 
-  it('renders share and whatsapp buttons', () => {
+  it('renders share and copy summary buttons', () => {
     render(<ShareBar inputs={MOCK_INPUTS} results={MOCK_RESULTS} />);
     expect(screen.getByText(/Share URL/i)).toBeInTheDocument();
-    expect(screen.getByText(/WhatsApp Summary/i)).toBeInTheDocument();
+    expect(screen.getByText(/Copy Summary/i)).toBeInTheDocument();
   });
 
   it('copies URL on Share click', async () => {
@@ -320,9 +329,9 @@ describe('ShareBar', () => {
     });
   });
 
-  it('copies summary on WhatsApp button click', async () => {
+  it('copies summary on Copy Summary button click', async () => {
     render(<ShareBar inputs={MOCK_INPUTS} results={MOCK_RESULTS} />);
-    fireEvent.click(screen.getByText(/WhatsApp Summary/i));
+    fireEvent.click(screen.getByText(/Copy Summary/i));
     await waitFor(() => {
       expect(navigator.clipboard.writeText).toHaveBeenCalled();
     });

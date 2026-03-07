@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the Financial Freedom Calculator (backend + frontend)
+# Start the Financial Freedom Calculator (frontend only — all calculations run in the browser)
 set -e
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -8,16 +8,7 @@ echo "════════════════════════�
 echo "  💰 Financial Freedom Calculator — Startup"
 echo "════════════════════════════════════════════"
 
-# 1. Start Flask backend
-echo ""
-echo "▶  Starting Python Flask backend on port 5000..."
-cd "$ROOT/backend"
-source venv/bin/activate
-python app.py &
-BACKEND_PID=$!
-echo "   Backend PID: $BACKEND_PID"
-
-# 2. Start Vite frontend
+# Start Vite frontend (no backend needed — calculations are client-side)
 echo ""
 echo "▶  Starting React frontend on port 3000..."
 cd "$ROOT/frontend"

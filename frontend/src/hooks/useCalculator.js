@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import axios from 'axios';
+import { calculateAll } from '../utils/calculateAll';
 import { decodeURLToState } from '../utils/url';
 
 const DEFAULT_STATE = {
@@ -21,25 +21,18 @@ export function useCalculator() {
   const [inputs, setInputs] = useState(() => decodeURLToState(DEFAULT_STATE));
   const [debouncedInputs, setDebouncedInputs] = useState(() => decodeURLToState(DEFAULT_STATE));
   const [results, setResults] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);  // always false — calculations are synchronous
   const [error, setError] = useState(null);
   const debounceRef = useRef(null);
   const displayDebounceRef = useRef(null);
 
-  const calculate = useCallback(async (inp) => {
-    setLoading(true);
-    setError(null);
+  const calculate = useCallback((inp) => {
     try {
-      const payload = {
-        ...inp,
-        return_rates: [inp.return_rate],
-      };
-      const { data } = await axios.post('/api/calculate', payload);
+      const data = calculateAll(inp);
       setResults(data);
+      setError(null);
     } catch (e) {
-      setError(e.response?.data?.message || e.message || 'Calculation failed');
-    } finally {
-      setLoading(false);
+      setError(e.message || 'Calculation failed');
     }
   }, []);
 
