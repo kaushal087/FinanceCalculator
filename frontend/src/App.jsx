@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import './index.css';
 import { useCalculator } from './hooks/useCalculator';
 import InputPanel from './components/InputPanel';
@@ -93,9 +93,6 @@ function FFMeaning() {
 
 export default function App() {
   const [legalOpen, setLegalOpen] = useState(false);
-  const [freedomTrigger, setFreedomTrigger] = useState(null); // { type: 'gained'|'lost', id: number }
-  const wasFreeRef = useRef(null); // null = not yet evaluated
-  const lastTriggerRef = useRef(0);
   const {
 
     inputs,
@@ -119,27 +116,6 @@ export default function App() {
   } = useCalculator();
 
   const apiResults = results?.results || null;
-
-  // Fire freedom status effect when transitioning gained ↔ lost.
-  // Cooldown of 3 s prevents re-firing on every keystroke while state unchanged.
-  useEffect(() => {
-    if (!apiResults) return;
-    const entries = Object.values(apiResults);
-    const minCorpus = Math.min(...entries.map((d) => d.total_corpus));
-    const nw = Number(inputs.current_networth) || 0;
-    const isFree = nw > 0 && minCorpus > 0 && nw >= minCorpus;
-
-    const prev = wasFreeRef.current;
-    // null→true  or  false→true  → positive effect
-    // true→false                 → negative effect
-    // null→false                 → no effect (first load, not free yet)
-    // no change                  → no effect
-    if ((prev === null && isFree === true) || (prev !== null && prev !== isFree)) {
-      lastTriggerRef.current = Date.now();
-      setFreedomTrigger({ type: isFree ? 'gained' : 'lost', id: lastTriggerRef.current });
-    }
-    wasFreeRef.current = isFree;
-  }, [apiResults, inputs.current_networth]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -217,7 +193,7 @@ export default function App() {
 
           {/* Right column: Results */}
           <div className="xl:col-span-2 space-y-5">
-            <CurrentNWChart inputs={debouncedInputs} freedomTrigger={freedomTrigger} />
+            <CurrentNWChart inputs={debouncedInputs} />
             <ComparativeNetWorthChart inputs={debouncedInputs} />
             <IncomeExpenseChart inputs={debouncedInputs} />
           </div>

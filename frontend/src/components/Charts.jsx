@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   ComposedChart, Area, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -32,7 +32,7 @@ function DualTooltip({ active, payload, label }) {
 }
 
 // ─── Chart 1: Current Net Worth vs Expenses ───────────────────────────────
-export function CurrentNWChart({ inputs, freedomTrigger }) {
+export function CurrentNWChart({ inputs }) {
   const stopY     = Number(inputs?.income_stop_year ?? 30);
   const midRate   = Number(inputs?.return_rate ?? 8);
   const r         = midRate / 100;
@@ -94,16 +94,36 @@ export function CurrentNWChart({ inputs, freedomTrigger }) {
   }, [data, realR, baseExp, inflation]);
 
   // Freedom status effect — must be before any early return (Rules of Hooks)
+  // null = not yet evaluated, true = free, false = not free
+  const wasFreeRef = useRef(null);
   const [effect, setEffect] = useState(null); // null | 'gained' | 'lost'
   const [effectVisible, setEffectVisible] = useState(false);
+
   useEffect(() => {
-    if (!freedomTrigger) return;
-    setEffect(freedomTrigger.type);
+    const isFree = currentNW > 0 && requiredCorpus > 0 && currentNW >= requiredCorpus;
+    const prev = wasFreeRef.current;
+
+    // null→true or false→true → positive
+    // true→false              → negative
+    // null→false              → nothing
+    // no change               → nothing
+    let type = null;
+    if ((prev === null && isFree === true) || (prev === false && isFree === true)) {
+      type = 'gained';
+    } else if (prev === true && isFree === false) {
+      type = 'lost';
+    }
+
+    wasFreeRef.current = isFree;
+
+    if (!type) return;
+
+    setEffect(type);
     setEffectVisible(true);
-    const hide = setTimeout(() => setEffectVisible(false), 1400);
+    const hide  = setTimeout(() => setEffectVisible(false), 1400);
     const clear = setTimeout(() => setEffect(null), 1900);
     return () => { clearTimeout(hide); clearTimeout(clear); };
-  }, [freedomTrigger?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentNW, requiredCorpus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Compute min NW in the data to shade the negative zone
   if (!data.length) return null;
