@@ -276,8 +276,8 @@ export default function InputPanel({
   onUpdateEmi,
   onRemoveEmi,
 }) {
-  const [showResets,       setShowResets]       = useState(false);
-  const [showIncomeResets, setShowIncomeResets] = useState(false);
+  const [showResets,       setShowResets]       = useState(() => (expenseResets ?? []).length > 0);
+  const [showIncomeResets, setShowIncomeResets] = useState(() => (incomeResets ?? []).length > 0);
   // raw holds the in-progress string while the user is typing in a field.
   // Cleared on blur so the display reverts to formatted.
   const [raw, setRaw] = useState({});
