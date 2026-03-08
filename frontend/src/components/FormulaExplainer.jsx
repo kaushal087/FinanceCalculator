@@ -4,7 +4,8 @@ import { formatINR, formatCompact } from '../utils/format';
 export default function FormulaExplainer({ inputs, results }) {
   const [open, setOpen] = useState(false);
 
-  const r12 = results?.['12'] || (results ? Object.values(results)[0] : null);
+  const returnRate = inputs.return_rate ?? 12;
+  const r12 = results?.[String(returnRate)] || (results ? Object.values(results)[0] : null);
 
   const annualExp = (inputs.monthly_expense * 12).toLocaleString('en-IN');
   const annualInc = (inputs.monthly_income * 12).toLocaleString('en-IN');
@@ -35,7 +36,7 @@ export default function FormulaExplainer({ inputs, results }) {
             <div>Corpus = Annual_Net_Expense ÷ (Return_Rate − Inflation_Rate)</div>
             <div className="mt-2 text-slate-400">// Where:</div>
             <div>Annual_Net_Expense  = Total_Annual_Expenses − Annual_Income</div>
-            <div>Return_Rate         = Expected portfolio return (e.g. 12%)</div>
+            <div>Return_Rate         = Expected portfolio return (e.g. {returnRate}%)</div>
             <div>Inflation_Rate      = Expected inflation (e.g. 6%)</div>
             <div className="mt-2 text-slate-400">// Big expense adjustment:</div>
             <div>PV_Big_Expense = Future_Amount ÷ (1 + Return_Rate)^Year</div>
@@ -60,7 +61,7 @@ export default function FormulaExplainer({ inputs, results }) {
                     <td className="py-1.5 text-right font-mono text-yellow-300">₹{netExp}</td>
                   </tr>
                   <tr className="border-b border-slate-700">
-                    <td className="py-1.5 text-slate-400">Real Return (12% − {inputs.inflation_rate}%)</td>
+                    <td className="py-1.5 text-slate-400">Real Return ({returnRate}% − {inputs.inflation_rate}%)</td>
                     <td className="py-1.5 text-right font-mono text-green-300">{realReturn}%</td>
                   </tr>
                   <tr className="border-b border-slate-700">
@@ -72,7 +73,7 @@ export default function FormulaExplainer({ inputs, results }) {
                     <td className="py-1.5 text-right font-mono text-purple-300">{bigPv}</td>
                   </tr>
                   <tr>
-                    <td className="py-1.5 font-bold text-slate-200">Total Corpus Required (@12%)</td>
+                    <td className="py-1.5 font-bold text-slate-200">Total Corpus Required (@{returnRate}%)</td>
                     <td className="py-1.5 text-right font-mono font-bold text-white text-base">{totalCorpus}</td>
                   </tr>
                 </tbody>

@@ -50,8 +50,6 @@ const BigIncomePlanner = memo(function BigIncomePlanner({
       {incomes.length === 0 ? (
         <p className="text-slate-500 text-sm text-center py-3 border border-dashed border-slate-700 rounded-lg">
           No big incomes yet. Click <strong className="text-slate-400">+ Add Income</strong> or pick a preset above.
-          <br />
-          <span className="text-xs">One-time windfalls reduce your required corpus (discounted to present value).</span>
         </p>
       ) : (
         <div className="space-y-2">
