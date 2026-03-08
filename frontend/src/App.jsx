@@ -177,7 +177,7 @@ export default function App() {
             <div>
               <h1 className="text-lg font-bold text-white leading-tight flex items-center gap-1">
                 Finance Calculator
-                <span className="text-[10px] font-semibold tracking-wide uppercase bg-blue-600/30 text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded-full leading-none">β</span>
+                <span className="text-[10px] font-semibold tracking-widest uppercase bg-blue-600/30 text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded-full leading-none">BETA</span>
                 <FFMeaning />
               </h1>
               <p className="hidden sm:block text-xs text-slate-400">Know your number. Plan your path to financial freedom.</p>
