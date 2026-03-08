@@ -1,4 +1,4 @@
-import React, { useState, useCallback, memo } from 'react';
+import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatIndianNumber } from '../utils/format';
 import { findDuplicateYears } from '../utils/calc';
 
@@ -11,6 +11,13 @@ const EXPENSE_RESET_PRESETS = [
   { label: 'Kids grow up',         emoji: '👶', year: 15 },
   { label: 'Semi-retirement',      emoji: '🌅', year: 10 },
   { label: 'Career break',         emoji: '⏸️', year: 8  },
+];
+
+const EMI_PRESETS = [
+  { label: 'Home Loan',   emoji: '🏠', amount: 50000, from_year: 0, to_year: 20 },
+  { label: 'Car Loan',    emoji: '🚗', amount: 15000, from_year: 0, to_year: 5  },
+  { label: 'Ed Loan',     emoji: '🎓', amount: 20000, from_year: 0, to_year: 8  },
+  { label: 'Top-up Loan', emoji: '💰', amount: 10000, from_year: 0, to_year: 3  },
 ];
 
 const INCOME_RESET_PRESETS = [
@@ -181,6 +188,77 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
   );
 });
 
+// ─── EMI Row ─────────────────────────────────────────────────────────────
+const EmiRow = memo(function EmiRow({ emi, onUpdate, onRemove }) {
+  const [localAmt, setLocalAmt] = useState(() => formatIndianNumber(emi.amount));
+
+  useEffect(() => {
+    setLocalAmt(formatIndianNumber(emi.amount));
+  }, [emi.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleAmtChange = (v) => {
+    const digits = v.replace(/[^0-9]/g, '');
+    setLocalAmt(digits === '' ? '' : Number(digits).toLocaleString('en-IN'));
+    if (digits !== '') onUpdate(emi.id, 'amount', Number(digits));
+  };
+
+  const handleAmtBlur = () => {
+    const digits = localAmt.replace(/[^0-9]/g, '');
+    const val = digits === '' ? 0 : Number(digits);
+    onUpdate(emi.id, 'amount', val);
+    setLocalAmt(formatIndianNumber(val));
+  };
+
+  return (
+    <div className="flex items-center gap-1.5 bg-slate-800/50 border border-slate-700 rounded-lg px-2 py-1.5 flex-wrap">
+      <span className="text-orange-400 text-sm shrink-0">🏦</span>
+      {/* Label */}
+      <input
+        type="text"
+        placeholder="Label"
+        className="flex-1 min-w-[80px] bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-orange-500"
+        value={emi.label ?? ''}
+        onChange={(e) => onUpdate(emi.id, 'label', e.target.value)}
+      />
+      {/* Amount */}
+      <span className="text-slate-500 text-xs shrink-0">₹/mo</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        className="w-24 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-right text-slate-100 focus:outline-none focus:border-orange-500"
+        value={localAmt}
+        onChange={(e) => handleAmtChange(e.target.value)}
+        onBlur={handleAmtBlur}
+        placeholder="50,000"
+      />
+      {/* Year range */}
+      <span className="text-slate-500 text-[10px] shrink-0 font-medium">Yr</span>
+      <input
+        type="number"
+        min={0}
+        title="Start year (0 = today)"
+        className="w-12 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
+        value={emi.from_year}
+        onChange={(e) => onUpdate(emi.id, 'from_year', Math.max(0, Number(e.target.value)))}
+      />
+      <span className="text-slate-600 text-xs shrink-0">–</span>
+      <input
+        type="number"
+        min={0}
+        title="End year (inclusive)"
+        className="w-12 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
+        value={emi.to_year}
+        onChange={(e) => onUpdate(emi.id, 'to_year', Math.max(0, Number(e.target.value)))}
+      />
+      <button
+        onClick={() => onRemove(emi.id)}
+        className="shrink-0 text-slate-600 hover:text-red-400 text-base leading-none transition-colors"
+        title="Remove"
+      >×</button>
+    </div>
+  );
+});
+
 export default function InputPanel({
   inputs,
   updateInput,
@@ -192,6 +270,10 @@ export default function InputPanel({
   onAddIncomeReset,
   onUpdateIncomeReset,
   onRemoveIncomeReset,
+  emis,
+  onAddEmi,
+  onUpdateEmi,
+  onRemoveEmi,
 }) {
   const [showResets,       setShowResets]       = useState(false);
   const [showIncomeResets, setShowIncomeResets] = useState(false);
@@ -468,29 +550,47 @@ export default function InputPanel({
         </div>
       </div>
 
-      {/* Monthly EMI — Fixed, no inflation */}
+      {/* EMI Planner — Fixed, time-bound, no inflation */}
       <div>
-        <label className="label">Monthly EMI
-          <span className="ml-1.5 text-xs font-normal text-slate-500">(home / car / student loan — no inflation)</span>
-        </label>
-        <div className="flex items-center gap-2">
-          <span className="text-slate-400 text-sm">₹</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            className="input-field"
-            value={amtVal('monthly_emi')}
-            onChange={(e) => amtChange('monthly_emi', e.target.value)}
-            onFocus={() => amtFocus('monthly_emi')}
-            onBlur={() => amtBlur('monthly_emi')}
-            placeholder="0"
-          />
+        <div className="flex items-center justify-between mb-2">
+          <label className="label mb-0">Monthly EMIs
+            <span className="ml-1.5 text-xs font-normal text-slate-500">(fixed — no inflation)</span>
+          </label>
+          <button
+            type="button"
+            onClick={() => onAddEmi()}
+            className="text-xs text-orange-400 hover:text-orange-300 border border-orange-800 hover:border-orange-600 rounded-lg px-3 py-1 transition-colors"
+          >
+            + Add EMI
+          </button>
         </div>
-        <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-          Add combined EMIs here. These are treated as fixed outflows and are
-          <span className="text-amber-400 font-medium"> not inflated</span> year-on-year,
-          unlike regular lifestyle expenses above.
-        </p>
+        {/* Quick-add presets */}
+        <div className="flex flex-wrap gap-1.5 mb-2">
+          {EMI_PRESETS.map((p) => (
+            <button
+              key={p.label}
+              onClick={() => onAddEmi(p)}
+              className="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-orange-600 text-slate-300 hover:text-orange-300 rounded-lg px-2 py-1 transition-colors"
+            >
+              {p.emoji} {p.label}
+            </button>
+          ))}
+        </div>
+        {emis.length === 0 ? (
+          <p className="text-xs text-slate-600 border border-dashed border-slate-700 rounded-lg py-2 text-center">
+            No EMIs added. Use a preset or <strong className="text-slate-500">+ Add EMI</strong>.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {emis.map((emi) => (
+              <EmiRow key={emi.id} emi={emi} onUpdate={onUpdateEmi} onRemove={onRemoveEmi} />
+            ))}
+            <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+              Each EMI is active only during its year range and is
+              <span className="text-amber-400 font-medium"> not inflated</span>.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Income Growth */}

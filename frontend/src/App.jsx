@@ -112,6 +112,9 @@ export default function App() {
     addIncomeReset,
     updateIncomeReset,
     removeIncomeReset,
+    addEmi,
+    updateEmi,
+    removeEmi,
   } = useCalculator();
 
   const apiResults = results?.results || null;
@@ -174,6 +177,10 @@ export default function App() {
               onAddIncomeReset={addIncomeReset}
               onUpdateIncomeReset={updateIncomeReset}
               onRemoveIncomeReset={removeIncomeReset}
+              emis={inputs.emis ?? []}
+              onAddEmi={addEmi}
+              onUpdateEmi={updateEmi}
+              onRemoveEmi={removeEmi}
             />
             <BigExpensePlanner
               expenses={inputs.big_expenses}
