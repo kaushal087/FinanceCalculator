@@ -47,12 +47,14 @@ function SparklesBurst({ type, visible }) {
         { char: '★', tx: -48, ty:   8, delay: 100, color: '#86efac', size: 12 },
       ]
     : [
-        { char: '•', tx: -12, ty:  32, delay: 0,   color: '#f87171', size: 14 },
-        { char: '✕', tx: -28, ty:  36, delay: 50,  color: '#fca5a5', size: 11 },
-        { char: '•', tx:  -6, ty:  44, delay: 100, color: '#ef4444', size: 12 },
-        { char: '✕', tx: -20, ty:  26, delay: 30,  color: '#fca5a5', size: 10 },
+        { char: '•', tx: -12, ty:  32, delay: 0,   color: '#f87171', size: 15 },
+        { char: '✕', tx: -28, ty:  36, delay: 50,  color: '#fca5a5', size: 13 },
+        { char: '•', tx:  -6, ty:  44, delay: 100, color: '#ef4444', size: 14 },
+        { char: '✕', tx: -20, ty:  26, delay: 30,  color: '#fca5a5', size: 12 },
         { char: '•', tx: -35, ty:  30, delay: 80,  color: '#f87171', size: 13 },
-        { char: '✕', tx: -10, ty:  48, delay: 60,  color: '#ef4444', size: 11 },
+        { char: '✕', tx: -10, ty:  48, delay: 60,  color: '#ef4444', size: 13 },
+        { char: '•', tx: -40, ty:  42, delay: 110, color: '#fca5a5', size: 11 },
+        { char: '✕', tx: -50, ty:  28, delay: 20,  color: '#f87171', size: 12 },
       ];
 
   return (
@@ -60,7 +62,7 @@ function SparklesBurst({ type, visible }) {
       className={`absolute pointer-events-none transition-opacity duration-500 ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
-      style={{ right: '100%', top: '50%', width: '80px', height: '90px', transform: 'translateY(-50%)' }}
+      style={{ right: 'calc(100% - 40px)', top: '50%', width: '80px', height: '90px', transform: 'translateY(-50%)', zIndex: 10 }}
     >
       <style>{`
         @keyframes ff-spark {
