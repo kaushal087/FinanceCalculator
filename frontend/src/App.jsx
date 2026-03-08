@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import './index.css';
 import { useCalculator } from './hooks/useCalculator';
 import InputPanel from './components/InputPanel';
@@ -61,32 +61,63 @@ function LegalOverlay({ onClose }) {
 
 function FFMeaning() {
   const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('click', handler, true);
+    return () => document.removeEventListener('click', handler, true);
+  }, [open]);
+
   return (
-    <div className="inline-flex items-center">
-      {/* Transparent full-screen backdrop — click anywhere to close */}
-      {open && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setOpen(false)}
-        />
-      )}
+    <span ref={ref} className="relative inline-flex items-center">
       <button
-        onClick={() => setOpen((p) => !p)}
-        className="ml-2 w-5 h-5 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-bold leading-none flex items-center justify-center transition-colors"
-        title="What is financial freedom?"
-        aria-label="What is financial freedom?"
-      >?</button>
+        onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
+        className="ml-2 w-5 h-5 rounded-full bg-slate-700 hover:bg-slate-600 text-blue-300 hover:text-blue-200 text-[13px] font-bold leading-none flex items-center justify-center transition-colors"
+        title="How this calculator works"
+        aria-label="How this calculator works"
+      >ℹ</button>
       {open && (
-        <div className="absolute top-14 left-4 z-50 max-w-sm bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed">
-          <p className="font-bold text-white mb-1 text-sm">💡 What is Financial Freedom?</p>
-          <p>
-            Financial freedom means your invested wealth generates enough passive returns to cover your living expenses — indefinitely — without you needing a salary.
-            The key number is your <span className="text-blue-300 font-semibold">required corpus</span>: the lump sum that, invested at a real return above inflation, produces income equal to your annual expenses forever.
-          </p>
-          <button onClick={() => setOpen(false)} className="mt-3 text-slate-500 hover:text-slate-300">Close</button>
+        <div className="absolute top-7 left-0 z-50 w-80 bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
+          <p className="font-bold text-white text-sm">📊 Finance Calculator — How it works</p>
+
+          <div>
+            <p className="text-slate-200 font-semibold mb-0.5">🎯 Goal</p>
+            <p>Find your <span className="text-blue-300 font-medium">Freedom Year</span> — when your invested wealth generates enough returns to cover all living costs forever, without needing a salary.</p>
+          </div>
+
+          <div>
+            <p className="text-slate-200 font-semibold mb-0.5">⚙️ Your Profile</p>
+            <p>Enter income, expenses, EMIs, return rate &amp; inflation. <span className="text-amber-300">Lifestyle expenses</span> grow with inflation each year. <span className="text-orange-300">EMIs</span> are fixed — no inflation — and active only during their year range.</p>
+          </div>
+
+          <div>
+            <p className="text-slate-200 font-semibold mb-0.5">🎯 Big Expenses &amp; 💸 Big Incomes</p>
+            <p>One-off future events: weddings, car, home down payment, inheritance, property sale. Each shifts your freedom year — expenses delay it, windfalls accelerate it.</p>
+          </div>
+
+          <div>
+            <p className="text-slate-200 font-semibold mb-0.5">💰 Chart 1 — Net Worth vs Expenses</p>
+            <p>Tracks your net worth year by year. Freedom is reached when the net worth line crosses the required corpus — your investments can then self-fund your lifestyle.</p>
+          </div>
+
+          <div>
+            <p className="text-slate-200 font-semibold mb-0.5">📉 Chart 2 — Expense-Only Corpus</p>
+            <p>Worst case: you earn nothing from today. Shows the lump sum needed to fund all expenses until your chosen horizon, depleting to ₹0 exactly at the end.</p>
+          </div>
+
+          <div>
+            <p className="text-slate-200 font-semibold mb-0.5">🌡️ Chart 3 — 9 Scenarios</p>
+            <p>Stress-tests your plan across 3 return rates (10/11/12%) × 3 inflation rates (6/7/8%). See how your net worth holds up under every combination.</p>
+          </div>
+
+          <p className="text-slate-500 border-t border-slate-700 pt-2">All calculations run in your browser. Nothing is sent anywhere.</p>
         </div>
       )}
-    </div>
+    </span>
   );
 }
 
