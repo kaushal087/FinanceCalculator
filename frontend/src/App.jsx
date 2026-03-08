@@ -105,13 +105,13 @@ function FFMeaning() {
           </div>
 
           <div>
-            <p className="text-slate-200 font-semibold mb-0.5">📉 Chart 2 — Expense-Only Corpus</p>
-            <p>Worst case: you earn nothing from today. Shows the lump sum needed to fund all expenses until your chosen horizon, depleting to ₹0 exactly at the end.</p>
+            <p className="text-slate-200 font-semibold mb-0.5">🌡️ Chart 2 — 9 Scenarios</p>
+            <p>Stress-tests your plan across 3 return rates (10/11/12%) × 3 inflation rates (6/7/8%). See how your net worth holds up under every combination.</p>
           </div>
 
           <div>
-            <p className="text-slate-200 font-semibold mb-0.5">🌡️ Chart 3 — 9 Scenarios</p>
-            <p>Stress-tests your plan across 3 return rates (10/11/12%) × 3 inflation rates (6/7/8%). See how your net worth holds up under every combination.</p>
+            <p className="text-slate-200 font-semibold mb-0.5">📉 Chart 3 — Expense-Only Corpus</p>
+            <p>Worst case: you earn nothing from today. Shows the lump sum needed to fund all expenses until your chosen horizon, depleting to ₹0 exactly at the end.</p>
           </div>
 
           <p className="text-slate-500 border-t border-slate-700 pt-2">All calculations run in your browser. Nothing is sent anywhere.</p>
