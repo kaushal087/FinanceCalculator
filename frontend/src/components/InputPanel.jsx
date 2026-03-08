@@ -369,7 +369,9 @@ export default function InputPanel({
 
       {/* Monthly Expense */}
       <div>
-        <label className="label">Monthly Expense</label>
+        <label className="label">Monthly Expense
+          <span className="ml-1.5 text-xs font-normal text-slate-500">(lifestyle — inflation applies)</span>
+        </label>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
@@ -464,6 +466,31 @@ export default function InputPanel({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Monthly EMI — Fixed, no inflation */}
+      <div>
+        <label className="label">Monthly EMI
+          <span className="ml-1.5 text-xs font-normal text-slate-500">(home / car / student loan — no inflation)</span>
+        </label>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 text-sm">₹</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            className="input-field"
+            value={amtVal('monthly_emi')}
+            onChange={(e) => amtChange('monthly_emi', e.target.value)}
+            onFocus={() => amtFocus('monthly_emi')}
+            onBlur={() => amtBlur('monthly_emi')}
+            placeholder="0"
+          />
+        </div>
+        <p className="mt-1 text-xs text-slate-500 leading-relaxed">
+          Add combined EMIs here. These are treated as fixed outflows and are
+          <span className="text-amber-400 font-medium"> not inflated</span> year-on-year,
+          unlike regular lifestyle expenses above.
+        </p>
       </div>
 
       {/* Income Growth */}

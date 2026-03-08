@@ -16,12 +16,13 @@ function calculateCorpus(inputs, returnRate) {
   const inf     = Number(inputs.inflation_rate);
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
+  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12; // EMIs are fixed, no inflation
 
   let rawCorpus    = 0;
   let crossoverYear = null;
 
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
     const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
     rawCorpus += (exp - inc) / Math.pow(1 + r, y);
     if (crossoverYear === null && inc >= exp) crossoverYear = y;
@@ -32,7 +33,7 @@ function calculateCorpus(inputs, returnRate) {
   const bigIncPv    = pvOfBigIncomes(inputs.big_incomes  ?? [], returnRate);
   const totalCorpus = Math.max(baseCorpus + bigExpPv - bigIncPv, 0);
 
-  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets);
+  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
   const annualIncY0 = annualIncomeWithResets(0, inputs, inputs.income_resets);
   const netExpY0    = annualExpY0 - annualIncY0;
   const realReturn  = returnRate - inf;
@@ -70,6 +71,7 @@ function runCalculations(inp) {
 
 const DEFAULT_STATE = {
   monthly_expense: 70000,
+  monthly_emi: 0,            // fixed EMIs (home/car/student loan) — no inflation applied
   monthly_income: 100000,
   income_growth_type: 'percentage',
   income_growth_value: 5,

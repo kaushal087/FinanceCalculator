@@ -191,11 +191,12 @@ export function calcRequiredCorpusRaw(inputs, returnRate, overrideInflation) {
   const inf   = overrideInflation ?? Number(inputs.inflation_rate);
   const r     = returnRate / 100;
   const stopY = Number(inputs.income_stop_year ?? 30);
-  const baseExp = Number(inputs.monthly_expense);
+  const baseExp   = Number(inputs.monthly_expense);
+  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12; // fixed EMI — no inflation
 
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
     const inc = annualIncomeWithResets(y, { ...inputs, inflation_rate: inf }, inputs.income_resets);
     corpus += (exp - inc) / Math.pow(1 + r, y);
   }
@@ -238,10 +239,12 @@ export function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
   const r       = returnRate / 100;
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
+  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12;
 
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
-    corpus += annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) / Math.pow(1 + r, y);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
+    corpus += exp / Math.pow(1 + r, y);
   }
 
   corpus += pvOfBigExpenses(inputs.big_expenses, returnRate);
@@ -270,6 +273,7 @@ export function simulateNetWorth(inputs, returnRatePct) {
   const baseExp   = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
   const startNW   = Number(inputs.current_networth ?? 0);
+  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12;
 
   const bigExpMap = buildYearMap(inputs.big_expenses);
   const bigIncMap = buildYearMap(inputs.big_incomes);
@@ -278,7 +282,7 @@ export function simulateNetWorth(inputs, returnRatePct) {
   let nw = startNW;
 
   for (let y = 0; y <= stopY; y++) {
-    const exp       = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
+    const exp       = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual;
     const inc       = annualIncomeWithResets(y, inputs, inputs.income_resets);
     const bigExp    = bigExpMap[y] || 0;
     const bigInc    = bigIncMap[y] || 0;
@@ -311,6 +315,7 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
   const stopY     = Number(inputs.income_stop_year ?? 30);
   const baseExp   = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
+  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12;
   const startCorpus = calcExpenseOnlyCorpus(inputs, returnRatePct);
 
   const bigExpMap = buildYearMap(inputs.big_expenses);
@@ -319,10 +324,10 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
   const rows = [];
   let corpus = startCorpus;
 
-  rows.push({ year: 0, corpus: Math.round(corpus), expense: Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets)) });
+  rows.push({ year: 0, corpus: Math.round(corpus), expense: Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual) });
 
   for (let y = 1; y <= stopY; y++) {
-    const exp    = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
+    const exp    = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual;
     const bigExp = bigExpMap[y] || 0;
     const bigInc = bigIncMap[y] || 0;
     corpus = corpus * (1 + r) - exp - bigExp + bigInc;
@@ -343,13 +348,14 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
  * @param {number} inflationPct
  * @returns {number|null}
  */
-export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct, expenseResets) {
+export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct, expenseResets, monthlyEmi = 0) {
   const r     = returnRatePct / 100;
   const inf   = inflationPct / 100;
   const realR = r - inf; // real return rate (Gordon Growth perpetuity)
+  const flatEmiAnnual = Number(monthlyEmi) * 12;
   if (realR <= 0) return null; // real return must be positive for perpetual freedom
   for (const row of nwRows) {
-    const exp = annualExpenseWithResets(row.year, baseMonthlyExp, inflationPct, expenseResets);
+    const exp = annualExpenseWithResets(row.year, baseMonthlyExp, inflationPct, expenseResets) + flatEmiAnnual;
     // NW * realR >= expense → corpus returns cover inflation-adjusted expenses forever
     if (row.nw > 0 && row.nw * realR >= exp) return row.year;
   }
@@ -367,9 +373,10 @@ export function incomeCrossoverYear(inputs, returnRatePct) {
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
+  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12;
   for (let y = 1; y <= stopY; y++) {
     const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
-    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets);
+    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual;
     if (inc >= exp) return y;
   }
   return null;

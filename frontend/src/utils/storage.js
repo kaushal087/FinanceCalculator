@@ -6,7 +6,8 @@
  * Schema stored under STORAGE_KEY:
  * {
  *   v: 1,                          // schema version for future migrations
- *   monthly_expense:    number,
+ *   monthly_expense:    number,  // lifestyle expenses — inflation applied
+ *   monthly_emi:        number,  // fixed EMIs (home/car/student loan) — no inflation applied
  *   monthly_income:     number,
  *   income_growth_type: 'percentage' | 'absolute',
  *   income_growth_value: number,

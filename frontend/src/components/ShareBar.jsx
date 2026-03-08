@@ -22,7 +22,10 @@ function buildSummaryText(inputs, results) {
     '─'.repeat(44),
     '',
     '📥 Inputs',
-    `  Monthly Expense:       ₹${Number(inputs.monthly_expense).toLocaleString('en-IN')}`,
+    `  Monthly Expense:       ₹${Number(inputs.monthly_expense).toLocaleString('en-IN')} (lifestyle, inflation-adjusted)`,
+    Number(inputs.monthly_emi) > 0
+      ? `  Monthly EMI:           ₹${Number(inputs.monthly_emi).toLocaleString('en-IN')} (fixed, no inflation)`
+      : null,
     `  Monthly Income:        ₹${Number(inputs.monthly_income).toLocaleString('en-IN')}`,
     `  Income Growth:         ${incomeGrowthLabel}`,
     `  Investment Return:     ${data.return_rate}%`,
