@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatIndianNumber } from '../utils/format';
 import { findDuplicateYears } from '../utils/calc';
+import InfoTip from './InfoTip';
 
 const INFLATION_PRESETS = [4, 5, 6, 7, 8];
 const RETURN_RATE_PRESETS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
@@ -328,11 +329,14 @@ export default function InputPanel({
     <div className="card space-y-5">
       <h2 className="section-title flex items-center gap-2">
         <span className="text-blue-400">⚙</span> Your Financial Profile
+        <InfoTip wide text="This is your financial snapshot. Fill in your current numbers and the calculator will project when you'll reach financial freedom — the point where your investments can pay for your lifestyle forever, without needing a salary." />
       </h2>
 
       {/* Current Net Worth */}
       <div>
-        <label className="label">Current Net Worth</label>
+        <label className="label">Current Net Worth
+          <InfoTip text="Add up everything you own: savings, FDs, mutual funds, stocks, EPF, PPF, gold, property value. Subtract what you owe: home loan balance, car loan, credit card debt. The result can be negative if debts exceed assets." />
+        </label>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
@@ -351,7 +355,9 @@ export default function InputPanel({
 
       {/* Monthly Income */}
       <div>
-        <label className="label">Monthly Income (Salary / Rent / Pension)</label>
+        <label className="label">Monthly Income (Salary / Rent / Pension)
+          <InfoTip text="Your total monthly take-home: salary after tax + freelance + rental income + pension. Include every source that regularly hits your account. Don't include one-off windfalls — add those in Big Income Events below." />
+        </label>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
           <input
@@ -453,6 +459,7 @@ export default function InputPanel({
       <div>
         <label className="label">Monthly Expense
           <span className="ml-1.5 text-xs font-normal text-slate-500">(lifestyle — inflation applies)</span>
+          <InfoTip text="What you spend monthly to live: rent, groceries, eating out, fuel, subscriptions, school fees, insurance. Don't include EMIs — add those separately below. This amount grows with inflation every year." />
         </label>
         <div className="flex items-center gap-2">
           <span className="text-slate-400 text-sm">₹</span>
@@ -555,6 +562,7 @@ export default function InputPanel({
         <div className="flex items-center justify-between mb-2">
           <label className="label mb-0">Monthly EMIs
             <span className="ml-1.5 text-xs font-normal text-slate-500">(fixed — no inflation)</span>
+            <InfoTip text="Fixed loan repayments — home loan, car loan, education loan. Unlike living expenses, EMI amounts don't rise with inflation. Each EMI runs only during the year range you set, then disappears when the loan is paid off." />
           </label>
           <button
             type="button"
@@ -595,7 +603,9 @@ export default function InputPanel({
 
       {/* Income Growth */}
       <div>
-        <label className="label">Yearly Salary / Income Growth Rate</label>
+        <label className="label">Yearly Salary / Income Growth Rate
+          <InfoTip text="How much your income goes up each year. 8–10% is typical for a salaried professional in India. Choose % for a percentage raise (e.g. 8% = your income multiplies by 1.08 each year) or ₹ for a fixed annual raise amount." />
+        </label>
         <div className="flex gap-2">
           <select
             className="select-field w-36 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
@@ -629,7 +639,9 @@ export default function InputPanel({
 
       {/* Return Rate */}
       <div>
-        <label className="label">Investment Return Rate</label>
+        <label className="label">Investment Return Rate
+          <InfoTip text="The annual return you expect from your investments. Equity mutual funds have historically returned 11–13% in India. Use 10–11% for a conservative estimate. This single number has the biggest impact on your freedom date — higher return = smaller corpus needed." />
+        </label>
         <div className="flex gap-2 items-center">
           <select
             className="select-field bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
@@ -660,7 +672,9 @@ export default function InputPanel({
 
       {/* Inflation Rate */}
       <div>
-        <label className="label">Inflation Rate</label>
+        <label className="label">Inflation Rate
+          <InfoTip text="How fast the cost of living rises each year. If things cost ₹100 today at 6% inflation, they'll cost ₹106 next year and ₹179 in 10 years. India's long-term average is 5–6%. Higher inflation means you need a bigger corpus to stay financially free." />
+        </label>
         <div className="flex gap-2 items-center">
           <select
             className="select-field bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
@@ -695,7 +709,9 @@ export default function InputPanel({
         {/* Years to live */}
         <div>
           <label className="label flex items-center justify-between">
-            <span>Years You Will Live From Now</span>
+            <span>Years You Will Live From Now
+              <InfoTip text="How many more years should your money last? The corpus is sized so your net worth reaches exactly ₹0 at this year. Planning for 40+ years is wise — medical advances mean longer retirements. Longer horizon = bigger corpus needed." />
+            </span>
             <span className="text-blue-400 font-bold text-xl">{inputs.income_stop_year}</span>
           </label>
           <input

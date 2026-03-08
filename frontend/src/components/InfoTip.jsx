@@ -1,0 +1,31 @@
+import React, { useState } from 'react';
+
+/**
+ * InfoTip — a small ❓ circle that reveals a non-blocking tooltip on click.
+ *
+ * Props:
+ *   text  — the help text to show (string or JSX)
+ *   wide  — if true, tooltip is wider (w-72 vs w-60)
+ */
+export default function InfoTip({ text, wide = false }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex items-center align-middle">
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
+        className="ml-1.5 w-4 h-4 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white text-[10px] font-bold leading-none inline-flex items-center justify-center transition-colors flex-shrink-0"
+        aria-label="Info"
+      >?</button>
+      {open && (
+        <>
+          {/* Invisible full-screen backdrop — click anywhere to dismiss */}
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <span className={`absolute top-5 left-0 z-50 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-xs text-slate-300 leading-relaxed shadow-2xl ${wide ? 'w-72' : 'w-60'}`}>
+            {text}
+          </span>
+        </>
+      )}
+    </span>
+  );
+}

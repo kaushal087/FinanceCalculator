@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatCompact, formatIndianNumber } from '../utils/format';
+import InfoTip from './InfoTip';
 
 const PRESETS = [
   { label: 'Wedding',       emoji: '💍', year: 5,  amount: 3000000  },
@@ -24,6 +25,7 @@ const BigExpensePlanner = memo(function BigExpensePlanner({
       <div className="flex items-center justify-between mb-3">
         <h2 className="section-title mb-0 flex items-center gap-2">
           <span className="text-yellow-400">🎯</span> Big Expenses Planner
+          <InfoTip text="Plan for large one-time future costs: home down payment, wedding, car, child’s education, etc. Each expense is deducted from your net worth in the year it happens, so it pushes your financial freedom date later." />
           {expenses.length > 0 && (
             <span className="ml-1 text-xs font-normal bg-yellow-900/50 text-yellow-300 border border-yellow-700 rounded-full px-2 py-0.5">
               {expenses.length}

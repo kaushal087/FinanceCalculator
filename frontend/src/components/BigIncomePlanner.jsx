@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatCompact, formatIndianNumber } from '../utils/format';
+import InfoTip from './InfoTip';
 
 const PRESETS = [
   { label: 'Side Business',  emoji: '💼', year: 3,  amount: 1000000  },
@@ -23,6 +24,7 @@ const BigIncomePlanner = memo(function BigIncomePlanner({
       <div className="flex items-center justify-between mb-3">
         <h2 className="section-title mb-0 flex items-center gap-2">
           <span className="text-green-400">💸</span> Big Income Planner
+          <InfoTip text="Plan for large one-time future windfalls: inheritance, property sale, business exit, retirement corpus payout. Each windfall is added to your net worth in that year, bringing your financial freedom date closer." />
           {incomes.length > 0 && (
             <span className="ml-1 text-xs font-normal bg-green-900/50 text-green-300 border border-green-700 rounded-full px-2 py-0.5">
               {incomes.length}
