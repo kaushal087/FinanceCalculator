@@ -212,13 +212,13 @@ export function CurrentNWChart({ inputs }) {
         </div>
         <div className="relative">
           {effect && <SparklesBurst type={effect} visible={effectVisible} />}
-          <div className={`text-right rounded-xl px-4 py-2 border ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
+          <div className={`text-right rounded-xl px-4 py-2 border w-44 ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
             <p className="text-xs text-slate-400">Required Corpus</p>
-          <p className={`text-2xl font-extrabold leading-tight ${isAboveRequired ? 'text-green-400' : 'text-red-400'}`}>
-            {formatCompact(requiredCorpus)}
-          </p>
-          <p className="text-xs text-slate-400">
-            {isAboveRequired ? '✓ Enough to cover all expenses' : `Short by ${formatCompact(gap)}`}
+            <p className={`text-2xl font-extrabold leading-tight ${isAboveRequired ? 'text-green-400' : 'text-red-400'}`}>
+              {formatCompact(requiredCorpus)}
+            </p>
+            <p className="text-xs text-slate-500">
+              {isAboveRequired ? 'Financially Free Now' : `Short by ${formatCompact(gap)}`}
             </p>
           </div>
         </div>
