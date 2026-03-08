@@ -45,28 +45,28 @@ html.dark {
    Everything else is inherited from :root above.
    ========================================================================= */
 html.light {
-  /* Surfaces */
-  --t-bg:           #f0f4f8;
-  --t-surface:      #ffffff;
-  --t-surface-2:    #f1f5f9;
-  --t-surface-3:    #e2e8f0;
+  /* Surfaces — near-white, no blue tint */
+  --t-bg:           #f9fafb;   /* gray-50  — clean page background      */
+  --t-surface:      #ffffff;   /* pure white cards                      */
+  --t-surface-2:    #f3f4f6;   /* gray-100 — input backgrounds          */
+  --t-surface-3:    #e5e7eb;   /* gray-200 — button / hover fills       */
 
-  /* Borders */
-  --t-border:       #cbd5e1;
-  --t-border-soft:  #e2e8f0;
+  /* Borders — visible but not heavy */
+  --t-border:       #9ca3af;   /* gray-400                              */
+  --t-border-soft:  #d1d5db;   /* gray-300 — dividers                   */
 
-  /* Text */
-  --t-text:         #0f172a;
-  --t-text-sub:     #334155;
-  --t-text-muted:   #64748b;
-  --t-text-faint:   #94a3b8;
+  /* Text — WCAG-AA contrast on white */
+  --t-text:         #111827;   /* gray-900 — primary body text          */
+  --t-text-sub:     #1f2937;   /* gray-800 — secondary                  */
+  --t-text-muted:   #374151;   /* gray-700 — muted / labels             */
+  --t-text-faint:   #6b7280;   /* gray-500 — footer, hints              */
 
-  /* Recharts */
-  --chart-grid:     #e2e8f0;
-  --chart-tick:     #64748b;
-  --chart-label:    #94a3b8;
-  --chart-legend:   #64748b;
-  --chart-ref-0:    #cbd5e1;
+  /* Recharts — darker ticks & labels for legibility on white bg */
+  --chart-grid:     #e5e7eb;
+  --chart-tick:     #374151;
+  --chart-label:    #6b7280;
+  --chart-legend:   #374151;
+  --chart-ref-0:    #d1d5db;
   --chart-dot-str:  #ffffff;
 
   /* Scrollbar */
@@ -164,16 +164,16 @@ html.light {
    ========================================================================= */
 
 /* — Backgrounds — */
-html.light .bg-slate-950  { background-color: #f0f4f8   !important; }
+html.light .bg-slate-950  { background-color: #f9fafb   !important; }
 html.light .bg-slate-900  { background-color: #ffffff   !important; }
-html.light .bg-slate-800  { background-color: #f1f5f9   !important; }
-html.light .bg-slate-700  { background-color: #e2e8f0   !important; }
-html.light .bg-slate-600  { background-color: #cbd5e1   !important; }
+html.light .bg-slate-800  { background-color: #f3f4f6   !important; }
+html.light .bg-slate-700  { background-color: #e5e7eb   !important; }
+html.light .bg-slate-600  { background-color: #d1d5db   !important; }
 html.light .bg-black\/60      { background-color: rgba(15,23,42,0.55)    !important; }
 
 /* Semi-transparent slate rows (InputPanel / BigExpense / BigIncome row wrappers) */
-html.light .bg-slate-800\/60  { background-color: rgba(241,245,249,0.85)  !important; }
-html.light .bg-slate-800\/50  { background-color: rgba(241,245,249,0.75)  !important; }
+html.light .bg-slate-800\/60  { background-color: rgba(249,250,251,0.95)  !important; }
+html.light .bg-slate-800\/50  { background-color: rgba(249,250,251,0.90)  !important; }
 
 /* Required Corpus badge — Chart 1 (green = free, red = not free) */
 html.light .bg-green-950\/50  { background-color: rgba(220,252,231,0.7)   !important; }
@@ -201,18 +201,18 @@ html.light .text-purple-300   { color: #7c3aed                             !impo
 html.light .border-purple-700 { border-color: #c4b5fd                     !important; }
 
 html.light .hover\:bg-red-800:hover     { background-color: #fecaca !important; }
-html.light .hover\:bg-slate-700:hover   { background-color: #e2e8f0 !important; }
-html.light .hover\:bg-slate-600:hover   { background-color: #cbd5e1 !important; }
-html.light .active\:bg-slate-800:active { background-color: #f1f5f9 !important; }
+html.light .hover\:bg-slate-700:hover   { background-color: #e5e7eb !important; }
+html.light .hover\:bg-slate-600:hover   { background-color: #d1d5db !important; }
+html.light .active\:bg-slate-800:active { background-color: #f3f4f6 !important; }
 
-/* — Text — */
-html.light .text-white     { color: #0f172a !important; }
-html.light .text-slate-100 { color: #0f172a !important; }
-html.light .text-slate-200 { color: #1e293b !important; }
-html.light .text-slate-300 { color: #334155 !important; }
-html.light .text-slate-400 { color: #475569 !important; }
-html.light .text-slate-500 { color: #64748b !important; }
-html.light .text-slate-600 { color: #94a3b8 !important; }
+/* — Text — (one step darker than default dark-mode Tailwind values) */
+html.light .text-white     { color: #111827 !important; }
+html.light .text-slate-100 { color: #111827 !important; }
+html.light .text-slate-200 { color: #1f2937 !important; }
+html.light .text-slate-300 { color: #374151 !important; }
+html.light .text-slate-400 { color: #4b5563 !important; }
+html.light .text-slate-500 { color: #6b7280 !important; }
+html.light .text-slate-600 { color: #9ca3af !important; }
 
 /* Accent colours — darkened for legibility on a light background */
 html.light .text-blue-300   { color: #2563eb !important; }
@@ -230,15 +230,15 @@ html.light .text-orange-300 { color: #c2410c !important; }
 html.light .hover\:text-slate-200:hover { color: #1e293b !important; }
 
 /* Placeholder text inside inputs */
-html.light .placeholder-slate-600::placeholder { color: #94a3b8 !important; }
-html.light .placeholder-slate-500::placeholder { color: #94a3b8 !important; }
+html.light .placeholder-slate-600::placeholder { color: #9ca3af !important; }
+html.light .placeholder-slate-500::placeholder { color: #9ca3af !important; }
 
 /* — Borders — */
-html.light .border-slate-800 { border-color: #e2e8f0 !important; }
-html.light .border-slate-700 { border-color: #cbd5e1 !important; }
-html.light .border-slate-600 { border-color: #94a3b8 !important; }
+html.light .border-slate-800 { border-color: #d1d5db !important; }
+html.light .border-slate-700 { border-color: #9ca3af !important; }
+html.light .border-slate-600 { border-color: #6b7280 !important; }
 html.light .border-red-700   { border-color: #fca5a5 !important; }
-html.light .hover\:border-slate-500:hover { border-color: #94a3b8 !important; }
+html.light .hover\:border-slate-500:hover { border-color: #6b7280 !important; }
 
 /* Danger button text & border in light mode */
 html.light .btn-danger {
