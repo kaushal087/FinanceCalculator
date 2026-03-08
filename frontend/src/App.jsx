@@ -78,14 +78,16 @@ function FFMeaning() {
   useEffect(() => {
     if (!open || !tipRef.current) return;
     const el = tipRef.current;
-    el.style.transform = '';
-    const { right, left } = el.getBoundingClientRect();
-    const MARGIN = 8;
-    if (right > window.innerWidth - MARGIN) {
-      el.style.transform = `translateX(${-(right - (window.innerWidth - MARGIN))}px)`;
-    } else if (left < MARGIN) {
-      el.style.transform = `translateX(${MARGIN - left}px)`;
-    }
+    requestAnimationFrame(() => {
+      el.style.transform = '';
+      const { right, left } = el.getBoundingClientRect();
+      const MARGIN = 8;
+      if (right > window.innerWidth - MARGIN) {
+        el.style.transform = `translateX(${-(right - (window.innerWidth - MARGIN))}px)`;
+      } else if (left < MARGIN) {
+        el.style.transform = `translateX(${MARGIN - left}px)`;
+      }
+    });
   }, [open]);
 
   return (

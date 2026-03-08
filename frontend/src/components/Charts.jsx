@@ -24,15 +24,17 @@ function useClampToViewport() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.transform = '';
-    const { right, left } = el.getBoundingClientRect();
-    const MARGIN = 8;
-    const vw = window.innerWidth;
-    if (right > vw - MARGIN) {
-      el.style.transform = `translateX(${-(right - (vw - MARGIN))}px)`;
-    } else if (left < MARGIN) {
-      el.style.transform = `translateX(${MARGIN - left}px)`;
-    }
+    requestAnimationFrame(() => {
+      el.style.transform = '';
+      const { right, left } = el.getBoundingClientRect();
+      const MARGIN = 8;
+      const vw = window.innerWidth;
+      if (right > vw - MARGIN) {
+        el.style.transform = `translateX(${-(right - (vw - MARGIN))}px)`;
+      } else if (left < MARGIN) {
+        el.style.transform = `translateX(${MARGIN - left}px)`;
+      }
+    });
   });
   return ref;
 }
