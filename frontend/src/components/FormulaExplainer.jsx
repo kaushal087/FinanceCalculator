@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatINR, formatCompact } from '../utils/format';
+import { annualEmiAtYear } from '../utils/calc';
 
 export default function FormulaExplainer({ inputs, results }) {
   const [open, setOpen] = useState(false);
@@ -7,10 +8,11 @@ export default function FormulaExplainer({ inputs, results }) {
   const returnRate = inputs.return_rate ?? 12;
   const r12 = results?.[String(returnRate)] || (results ? Object.values(results)[0] : null);
 
-  const monthlyEmi = Number(inputs.monthly_emi ?? 0);
+  const emiAtY0    = annualEmiAtYear(0, inputs.emis ?? []); // total annual EMI active today
+  const monthlyEmiY0 = emiAtY0 / 12;
   const annualExp = r12
     ? r12.annual_expense_y0.toLocaleString('en-IN')
-    : ((inputs.monthly_expense + monthlyEmi) * 12).toLocaleString('en-IN');
+    : (inputs.monthly_expense * 12 + emiAtY0).toLocaleString('en-IN');
   const annualInc = (inputs.monthly_income * 12).toLocaleString('en-IN');
   const netExp = r12 ? r12.net_expense_y0.toLocaleString('en-IN') : '—';
   const realReturn = r12 ? r12.real_return : '—';
@@ -54,7 +56,7 @@ export default function FormulaExplainer({ inputs, results }) {
                   <tr className="border-b border-slate-700">
                     <td className="py-1.5 text-slate-400">
                       Annual Expense (₹{inputs.monthly_expense.toLocaleString('en-IN')}/mo lifestyle
-                      {monthlyEmi > 0 ? ` + ₹${monthlyEmi.toLocaleString('en-IN')}/mo EMI` : ''}
+                      {monthlyEmiY0 > 0 ? ` + ₹${Math.round(monthlyEmiY0).toLocaleString('en-IN')}/mo EMI (yr 0)` : ''}
                       {' '}× 12)
                     </td>
                     <td className="py-1.5 text-right font-mono">₹{annualExp}</td>

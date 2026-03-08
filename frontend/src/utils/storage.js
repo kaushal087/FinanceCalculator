@@ -7,7 +7,7 @@
  * {
  *   v: 1,                          // schema version for future migrations
  *   monthly_expense:    number,  // lifestyle expenses — inflation applied
- *   monthly_emi:        number,  // fixed EMIs (home/car/student loan) — no inflation applied
+ *   emis: [{ id, label, amount, from_year, to_year }], // time-bound fixed EMIs — no inflation
  *   monthly_income:     number,
  *   income_growth_type: 'percentage' | 'absolute',
  *   income_growth_value: number,

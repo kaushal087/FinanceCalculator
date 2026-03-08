@@ -16,7 +16,7 @@ const QP_MAP = {
 export function encodeStateToURL(state) {
   const params = new URLSearchParams();
   params.set('me', state.monthly_expense);
-  if (state.monthly_emi) params.set('memi', state.monthly_emi);
+  if (state.emis && state.emis.length > 0) params.set('emis', JSON.stringify(state.emis));
   params.set('mi', state.monthly_income);
   params.set('igt', state.income_growth_type);
   params.set('igv', state.income_growth_value);
@@ -42,7 +42,9 @@ export function decodeURLToState(defaults) {
   const params = new URLSearchParams(window.location.search);
   const state = { ...defaults };
   if (params.get('me')) state.monthly_expense = Number(params.get('me'));
-  if (params.get('memi')) state.monthly_emi = Number(params.get('memi'));
+  if (params.get('emis')) {
+    try { state.emis = JSON.parse(params.get('emis')); } catch {}
+  }
   if (params.get('mi')) state.monthly_income = Number(params.get('mi'));
   if (params.get('igt')) state.income_growth_type = params.get('igt');
   if (params.get('igv')) state.income_growth_value = Number(params.get('igv'));

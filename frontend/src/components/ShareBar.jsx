@@ -23,9 +23,11 @@ function buildSummaryText(inputs, results) {
     '',
     '📥 Inputs',
     `  Monthly Expense:       ₹${Number(inputs.monthly_expense).toLocaleString('en-IN')} (lifestyle, inflation-adjusted)`,
-    Number(inputs.monthly_emi) > 0
-      ? `  Monthly EMI:           ₹${Number(inputs.monthly_emi).toLocaleString('en-IN')} (fixed, no inflation)`
-      : null,
+    ...(inputs.emis && inputs.emis.length > 0
+      ? inputs.emis.map((e) =>
+          `  EMI: ${e.label || 'Unnamed'} ₹${Number(e.amount).toLocaleString('en-IN')}/mo · Yr ${e.from_year}–${e.to_year} (fixed)`
+        )
+      : []),
     `  Monthly Income:        ₹${Number(inputs.monthly_income).toLocaleString('en-IN')}`,
     `  Income Growth:         ${incomeGrowthLabel}`,
     `  Investment Return:     ${data.return_rate}%`,

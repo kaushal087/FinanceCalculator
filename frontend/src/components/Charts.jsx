@@ -9,6 +9,7 @@ import {
   annualIncome,
   annualExpense,
   annualExpenseWithResets,
+  annualEmiAtYear,
   calcRequiredCorpusRaw,
   calcRequiredCorpus,
   calcExpenseOnlyCorpus,
@@ -107,7 +108,6 @@ export function CurrentNWChart({ inputs }) {
   const baseExp   = Number(inputs?.monthly_expense ?? 0);
   const inflation = Number(inputs?.inflation_rate ?? 6);
   const currentNW = Number(inputs?.current_networth ?? 0);
-  const flatEmiAnnual = Number(inputs?.monthly_emi ?? 0) * 12; // fixed EMIs, no inflation
 
   // Expense-only corpus: how much you need to fund ALL future expenses from corpus alone
   // (independent of income — income is shown separately on the chart)
@@ -126,12 +126,12 @@ export function CurrentNWChart({ inputs }) {
     rows.push({
       year: 0,
       'Net Worth':       Math.round(currentNW),
-      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual),
+      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis)),
     });
 
-    let nw = currentNW; // NOT clamped — debt compounding + income surplus paying it off is correct
+    let nw = currentNW;
     for (let y = 1; y <= stopY; y++) {
-      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual;
+      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
       const income       = annualIncome(y, inputs);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
@@ -154,13 +154,13 @@ export function CurrentNWChart({ inputs }) {
   // (nominal rate alone overstates capacity — expenses inflate each year).
   const realR = r - inflation / 100; // real return (decimal)
   const freedomYear = useMemo(() => {
-    if (realR <= 0) return null; // can't be free if real return ≤ 0
+    if (realR <= 0) return null;
     for (const row of data) {
-      const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual;
+      const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(row.year, inputs.emis);
       if (row['Net Worth'] > 0 && row['Net Worth'] * realR >= exp) return row.year;
     }
     return null;
-  }, [data, realR, baseExp, inflation, flatEmiAnnual]);
+  }, [data, realR, baseExp, inflation, inputs]);
 
   // Freedom status effect — must be before any early return (Rules of Hooks)
   // null = not yet evaluated, true = free, false = not free
@@ -289,7 +289,6 @@ export function IncomeExpenseChart({ inputs }) {
   const r        = midRate / 100;
   const baseExp  = Number(inputs?.monthly_expense ?? 0);
   const inflation = Number(inputs?.inflation_rate ?? 6);
-  const flatEmiAnnual = Number(inputs?.monthly_emi ?? 0) * 12;
 
   // Expense-only corpus: Σ expense_y / (1+r)^y — no income dependency
   const requiredCorpus = useMemo(
@@ -308,7 +307,7 @@ export function IncomeExpenseChart({ inputs }) {
     rows.push({
       year: 0,
       'Corpus Balance':  Math.round(requiredCorpus),
-      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual),
+      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis)),
     });
 
     // Simulation: corpus compounds, expenses withdrawn, big income windfalls added.
@@ -316,7 +315,7 @@ export function IncomeExpenseChart({ inputs }) {
     // Result: corpus reaches exactly ₹0 at year stopY (by DCF construction).
     let nw = requiredCorpus;
     for (let y = 1; y <= stopY; y++) {
-      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + flatEmiAnnual;
+      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
 
@@ -471,10 +470,9 @@ function CompTooltip({ active, payload, label, lines }) {
 }
 
 export function ComparativeNetWorthChart({ inputs }) {
-  const stopY   = Number(inputs?.income_stop_year ?? 30);
-  const baseExp = Number(inputs?.monthly_expense ?? 0);
+  const stopY     = Number(inputs?.income_stop_year ?? 30);
+  const baseExp   = Number(inputs?.monthly_expense ?? 0);
   const currentNW = Number(inputs?.current_networth ?? 0);
-  const flatEmiAnnual = Number(inputs?.monthly_emi ?? 0) * 12;
 
   const { chartData, lines, freedomInfos } = useMemo(() => {
     if (!inputs) return { chartData: [], lines: [], freedomInfos: [] };
@@ -502,24 +500,21 @@ export function ComparativeNetWorthChart({ inputs }) {
 
         // Check year 0: already free today?
         const realRate0 = r - inf / 100;
-        if (realRate0 > 0 && nw > 0 && nw * realRate0 >= annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets) + flatEmiAnnual) {
+        if (realRate0 > 0 && nw > 0 && nw * realRate0 >= annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis)) {
           scenarioFreedomYear = 0;
         }
 
         for (let y = 1; y <= stopY; y++) {
-          const expense      = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
+          const expense      = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
           const income       = annualIncome(y, overrideInputs);
           const bigExpAtYear = bigExpMap[y] || 0;
           const bigIncAtYear = bigIncMap[y] || 0;
 
           nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
-          // No clamp — allow negative
           yearlyNW[y] = Math.round(nw);
 
-          // Freedom: first year real returns alone cover inflation-growing expenses forever.
-          // Gordon Growth perpetuity: NW * (r_nominal - r_inflation) >= expense
           const realRate = r - inf / 100;
-          if (scenarioFreedomYear === null && nw > 0 && realRate > 0 && nw * realRate >= annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + flatEmiAnnual) {
+          if (scenarioFreedomYear === null && nw > 0 && realRate > 0 && nw * realRate >= annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis)) {
             scenarioFreedomYear = y;
           }
         }
