@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import { formatCompact, formatINR } from '../utils/format';
 import InfoTip from './InfoTip';
+import { useTheme } from '../context/ThemeContext';
 import {
   annualIncome,
   annualExpense,
@@ -18,7 +19,24 @@ import {
 } from '../utils/calc';
 
 // ─── Shared UI ───────────────────────────────────────────────────────────
-
+// Reads CSS custom properties set by the active theme so Recharts SVG props
+// (which can’t be styled via Tailwind classes) always match the current theme.
+function useChartTheme() {
+  const { theme } = useTheme();
+  return useMemo(() => {
+    const s = getComputedStyle(document.documentElement);
+    const get = (v) => s.getPropertyValue(v).trim();
+    return {
+      grid:      get('--chart-grid'),
+      tick:      get('--chart-tick'),
+      label:     get('--chart-label'),
+      legend:    get('--chart-legend'),
+      ref0:      get('--chart-ref-0'),
+      dotStroke: get('--chart-dot-str'),
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme]);
+}
 function useClampToViewport() {
   const ref = useRef(null);
   useEffect(() => {
@@ -129,8 +147,7 @@ export function CurrentNWChart({ inputs }) {
   const r         = midRate / 100;
   const baseExp   = Number(inputs?.monthly_expense ?? 0);
   const inflation = Number(inputs?.inflation_rate ?? 6);
-  const currentNW = Number(inputs?.current_networth ?? 0);
-
+  const currentNW = Number(inputs?.current_networth ?? 0);  const chartTheme = useChartTheme();
   // Expense-only corpus: how much you need to fund ALL future expenses from corpus alone
   // (independent of income — income is shown separately on the chart)
   const requiredCorpus = useMemo(
@@ -258,18 +275,18 @@ export function CurrentNWChart({ inputs }) {
 
       <ResponsiveContainer width="100%" height={340}>
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-          <YAxis tickFormatter={formatCompact} tick={{ fill: '#94a3b8', fontSize: 11 }} width={80} />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
+          <YAxis tickFormatter={formatCompact} tick={{ fill: chartTheme.tick, fontSize: 11 }} width={80} />
           <XAxis
             dataKey="year"
-            tick={{ fill: '#94a3b8', fontSize: 11 }}
-            label={{ value: 'Years from now', position: 'insideBottomRight', offset: -5, fill: '#64748b', fontSize: 11 }}
+            tick={{ fill: chartTheme.tick, fontSize: 11 }}
+            label={{ value: 'Years from now', position: 'insideBottomRight', offset: -5, fill: chartTheme.label, fontSize: 11 }}
           />
           <Tooltip content={<DualTooltip />} />
-          <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8', paddingTop: 8 }} />
+          <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.legend, paddingTop: 8 }} />
 
           {/* ₹0 baseline */}
-          <ReferenceLine y={0} stroke="#334155" strokeDasharray="3 3" />
+          <ReferenceLine y={0} stroke={chartTheme.ref0} strokeDasharray="3 3" />
 
           {/* Financial freedom crossover */}
           {freedomYear != null && (
@@ -318,6 +335,7 @@ export function IncomeExpenseChart({ inputs }) {
   const r        = midRate / 100;
   const baseExp  = Number(inputs?.monthly_expense ?? 0);
   const inflation = Number(inputs?.inflation_rate ?? 6);
+  const chartTheme = useChartTheme();
 
   // Expense-only corpus: Σ expense_y / (1+r)^y — no income dependency
   const requiredCorpus = useMemo(
@@ -398,24 +416,24 @@ export function IncomeExpenseChart({ inputs }) {
             </linearGradient>
           </defs>
 
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
 
           {/* Single shared Y-axis (all values in ₹) */}
           <YAxis
             tickFormatter={formatCompact}
-            tick={{ fill: '#94a3b8', fontSize: 11 }} width={80}
+            tick={{ fill: chartTheme.tick, fontSize: 11 }} width={80}
           />
           <XAxis
             dataKey="year"
-            tick={{ fill: '#94a3b8', fontSize: 11 }}
+            tick={{ fill: chartTheme.tick, fontSize: 11 }}
             label={{ value: 'Years from now', position: 'insideBottomRight',
-                     offset: -5, fill: '#64748b', fontSize: 11 }}
+                     offset: -5, fill: chartTheme.label, fontSize: 11 }}
           />
           <Tooltip content={<DualTooltip />} />
-          <Legend wrapperStyle={{ fontSize: 12, color: '#94a3b8', paddingTop: 8 }} />
+          <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.legend, paddingTop: 8 }} />
 
           {/* ₹0 baseline */}
-          <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
+          <ReferenceLine y={0} stroke={chartTheme.ref0} strokeDasharray="2 2" />
 
           {/* Horizon year — corpus reaches ₹0 here */}
           <ReferenceLine
@@ -524,6 +542,7 @@ export function ComparativeNetWorthChart({ inputs }) {
   const stopY     = Number(inputs?.income_stop_year ?? 30);
   const baseExp   = Number(inputs?.monthly_expense ?? 0);
   const currentNW = Number(inputs?.current_networth ?? 0);
+  const chartTheme = useChartTheme();
 
   const { chartData, lines, freedomInfos } = useMemo(() => {
     if (!inputs) return { chartData: [], lines: [], freedomInfos: [] };
@@ -631,16 +650,16 @@ export function ComparativeNetWorthChart({ inputs }) {
 
       <ResponsiveContainer width="100%" height={400}>
         <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
           <YAxis
             tickFormatter={formatCompact}
-            tick={{ fill: '#94a3b8', fontSize: 11 }} width={80}
+            tick={{ fill: chartTheme.tick, fontSize: 11 }} width={80}
           />
           <XAxis
             dataKey="year"
-            tick={{ fill: '#94a3b8', fontSize: 11 }}
+            tick={{ fill: chartTheme.tick, fontSize: 11 }}
             label={{ value: 'Years from now', position: 'insideBottomRight',
-                     offset: -5, fill: '#64748b', fontSize: 11 }}
+                     offset: -5, fill: chartTheme.label, fontSize: 11 }}
           />
           <Tooltip content={<CompTooltip lines={lines} />} />
           <Legend
@@ -648,9 +667,9 @@ export function ComparativeNetWorthChart({ inputs }) {
               const line = lines.find((l) => l.key === value);
               return line ? line.label : value;
             }}
-            wrapperStyle={{ fontSize: 11, color: '#94a3b8', paddingTop: 8 }}
+            wrapperStyle={{ fontSize: 11, color: chartTheme.legend, paddingTop: 8 }}
           />
-          <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
+          <ReferenceLine y={0} stroke={chartTheme.ref0} strokeDasharray="2 2" />
 
           {/* Individual freedom year dot on each scenario line — rendered before lines so dots appear on top */}
           {lines.map(({ key, color, dash, freedomYear }) => (
@@ -667,7 +686,7 @@ export function ComparativeNetWorthChart({ inputs }) {
                 if (freedomYear == null || payload.year !== freedomYear) return null;
                 return (
                   <g key={`fd-${key}`}>
-                    <circle cx={cx} cy={cy} r={6} fill={color} stroke="#0f172a" strokeWidth={2} />
+                    <circle cx={cx} cy={cy} r={6} fill={color} stroke={chartTheme.dotStroke} strokeWidth={2} />
                     <circle cx={cx} cy={cy} r={3} fill="#fbbf24" />
                   </g>
                 );

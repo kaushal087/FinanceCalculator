@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import './index.css';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { useCalculator } from './hooks/useCalculator';
 import InputPanel from './components/InputPanel';
 import BigExpensePlanner from './components/BigExpensePlanner';
@@ -57,6 +58,32 @@ function LegalOverlay({ onClose }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/* ── Dark / Light mode toggle switch ─────────────────────────────── */
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
+  return (
+    <button
+      onClick={toggleTheme}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label="Toggle colour theme"
+      className="relative inline-flex items-center w-12 h-6 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+      style={{
+        backgroundColor: isDark ? '#334155' : '#3b82f6',
+        borderColor:     isDark ? '#475569' : '#2563eb',
+      }}
+    >
+      {/* sliding thumb */}
+      <span
+        className="absolute flex items-center justify-center w-5 h-5 rounded-full bg-white shadow-sm text-[11px] transition-transform"
+        style={{ transform: isDark ? 'translateX(2px)' : 'translateX(26px)' }}
+      >
+        {isDark ? '🌙' : '☀️'}
+      </span>
+    </button>
   );
 }
 
@@ -150,7 +177,7 @@ function FFMeaning() {
   );
 }
 
-export default function App() {
+function AppInner() {
   const [legalOpen, setLegalOpen] = useState(false);
   const {
 
@@ -198,6 +225,7 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <button
               onClick={() => setLegalOpen(true)}
               className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 border border-slate-700 hover:border-slate-500 px-3 py-1.5 rounded-lg transition-colors"
@@ -272,5 +300,13 @@ export default function App() {
         </footer>
       </main>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppInner />
+    </ThemeProvider>
   );
 }

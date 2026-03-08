@@ -2,43 +2,133 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================================
+   THEME 1 — DARK MODE  (default / html.dark)
+   All CSS custom properties are defined here as the base palette.
+   Recharts chart colours are consumed via the useChartTheme() JS hook.
+   ========================================================================= */
+:root,
+html.dark {
+  /* Surfaces */
+  --t-bg:           #020617;   /* slate-950  — page background         */
+  --t-surface:      #0f172a;   /* slate-900  — cards, header, overlays */
+  --t-surface-2:    #1e293b;   /* slate-800  — inputs, tooltips        */
+  --t-surface-3:    #334155;   /* slate-700  — buttons, hover          */
+
+  /* Borders */
+  --t-border:       #334155;   /* slate-700                            */
+  --t-border-soft:  #1e293b;   /* slate-800  — dividers                */
+
+  /* Text */
+  --t-text:         #f1f5f9;   /* slate-100  — primary body text       */
+  --t-text-sub:     #cbd5e1;   /* slate-300  — secondary               */
+  --t-text-muted:   #94a3b8;   /* slate-400  — muted / placeholder     */
+  --t-text-faint:   #475569;   /* slate-600  — footer, subtle hints    */
+
+  /* Recharts — injected via useChartTheme() hook in Charts.jsx */
+  --chart-grid:     #1e293b;
+  --chart-tick:     #94a3b8;
+  --chart-label:    #64748b;
+  --chart-legend:   #94a3b8;
+  --chart-ref-0:    #334155;
+  --chart-dot-str:  #0f172a;
+
+  /* Scrollbar */
+  --scroll-track:   #0f172a;
+  --scroll-thumb:   #475569;
+  --scroll-thumb-h: #64748b;
+}
+
+/* =========================================================================
+   THEME 2 — LIGHT MODE  (html.light)
+   Only variables that differ from dark theme are re-declared.
+   Everything else is inherited from :root above.
+   ========================================================================= */
+html.light {
+  /* Surfaces */
+  --t-bg:           #f0f4f8;
+  --t-surface:      #ffffff;
+  --t-surface-2:    #f1f5f9;
+  --t-surface-3:    #e2e8f0;
+
+  /* Borders */
+  --t-border:       #cbd5e1;
+  --t-border-soft:  #e2e8f0;
+
+  /* Text */
+  --t-text:         #0f172a;
+  --t-text-sub:     #334155;
+  --t-text-muted:   #64748b;
+  --t-text-faint:   #94a3b8;
+
+  /* Recharts */
+  --chart-grid:     #e2e8f0;
+  --chart-tick:     #64748b;
+  --chart-label:    #94a3b8;
+  --chart-legend:   #64748b;
+  --chart-ref-0:    #cbd5e1;
+  --chart-dot-str:  #ffffff;
+
+  /* Scrollbar */
+  --scroll-track:   #f1f5f9;
+  --scroll-thumb:   #cbd5e1;
+  --scroll-thumb-h: #94a3b8;
+}
+
+/* =========================================================================
+   BASE — body and global defaults use CSS variables
+   ========================================================================= */
 @layer base {
   body {
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: var(--t-bg);
+    color: var(--t-text);
     font-family: system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.2s ease;
   }
 }
 
+/* =========================================================================
+   COMPONENT LAYER — all components use CSS variables, never raw hex
+   ========================================================================= */
 @layer components {
   /* Card container */
   .card {
-    @apply bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-lg;
+    background-color: var(--t-surface);
+    border: 1px solid var(--t-border);
+    @apply rounded-2xl p-5 shadow-lg;
+    transition: background-color 0.25s ease, border-color 0.2s ease;
   }
 
   /* Section heading inside a card */
   .section-title {
-    @apply text-base font-semibold text-slate-100 mb-3;
+    color: var(--t-text);
+    @apply text-base font-semibold mb-3;
   }
 
   /* Form label */
   .label {
-    @apply block text-sm font-medium text-slate-300 mb-1;
+    color: var(--t-text-sub);
+    @apply block text-sm font-medium mb-1;
   }
 
   /* Text / number input */
   .input-field {
-    @apply w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2
-           text-sm text-slate-100 placeholder-slate-500
+    background-color: var(--t-surface-2);
+    border: 1px solid var(--t-border);
+    color: var(--t-text);
+    @apply w-full rounded-lg px-3 py-2 text-sm
            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
            transition-colors;
   }
+  .input-field::placeholder { color: var(--t-text-muted); }
 
   /* Select / dropdown */
   .select-field {
-    @apply bg-slate-800 border border-slate-600 rounded-lg px-3 py-2
-           text-sm text-slate-100
+    background-color: var(--t-surface-2);
+    border: 1px solid var(--t-border);
+    color: var(--t-text);
+    @apply rounded-lg px-3 py-2 text-sm
            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
            transition-colors;
   }
@@ -52,10 +142,12 @@
 
   /* Secondary / muted button */
   .btn-secondary {
-    @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium
-           bg-slate-700 text-slate-200 hover:bg-slate-600 active:bg-slate-800
-           border border-slate-600 transition-colors;
+    background-color: var(--t-surface-3);
+    border: 1px solid var(--t-border);
+    color: var(--t-text-sub);
+    @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors;
   }
+  .btn-secondary:hover { background-color: var(--t-border); }
 
   /* Danger / destructive button */
   .btn-danger {
@@ -65,7 +157,73 @@
   }
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #0f172a; }
-::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #64748b; }
+/* =========================================================================
+   LIGHT-MODE TAILWIND OVERRIDES
+   Because Tailwind utility classes embed raw hex at compile time, we remap
+   every slate-based class used in JSX so components need no changes at all.
+   ========================================================================= */
+
+/* — Backgrounds — */
+html.light .bg-slate-950  { background-color: #f0f4f8   !important; }
+html.light .bg-slate-900  { background-color: #ffffff   !important; }
+html.light .bg-slate-800  { background-color: #f1f5f9   !important; }
+html.light .bg-slate-700  { background-color: #e2e8f0   !important; }
+html.light .bg-slate-600  { background-color: #cbd5e1   !important; }
+html.light .bg-black\/60  { background-color: rgba(15,23,42,0.55)   !important; }
+html.light .bg-red-900\/60 { background-color: rgba(254,202,202,0.5) !important; }
+html.light .hover\:bg-red-800:hover     { background-color: #fecaca !important; }
+html.light .hover\:bg-slate-700:hover   { background-color: #e2e8f0 !important; }
+html.light .hover\:bg-slate-600:hover   { background-color: #cbd5e1 !important; }
+html.light .active\:bg-slate-800:active { background-color: #f1f5f9 !important; }
+
+/* — Text — */
+html.light .text-white     { color: #0f172a !important; }
+html.light .text-slate-100 { color: #0f172a !important; }
+html.light .text-slate-200 { color: #1e293b !important; }
+html.light .text-slate-300 { color: #334155 !important; }
+html.light .text-slate-400 { color: #475569 !important; }
+html.light .text-slate-500 { color: #64748b !important; }
+html.light .text-slate-600 { color: #94a3b8 !important; }
+
+/* Accent colours — darkened for legibility on a light background */
+html.light .text-blue-300   { color: #2563eb !important; }
+html.light .text-blue-400   { color: #1d4ed8 !important; }
+html.light .text-indigo-400 { color: #4338ca !important; }
+html.light .text-amber-300  { color: #b45309 !important; }
+html.light .text-amber-400  { color: #92400e !important; }
+html.light .text-yellow-400 { color: #92400e !important; }
+html.light .text-green-400  { color: #15803d !important; }
+html.light .text-green-300  { color: #16a34a !important; }
+html.light .text-red-300    { color: #b91c1c !important; }
+html.light .text-red-400    { color: #dc2626 !important; }
+html.light .text-red-500    { color: #ef4444 !important; }
+html.light .text-orange-300 { color: #c2410c !important; }
+html.light .hover\:text-slate-200:hover { color: #1e293b !important; }
+
+/* — Borders — */
+html.light .border-slate-800 { border-color: #e2e8f0 !important; }
+html.light .border-slate-700 { border-color: #cbd5e1 !important; }
+html.light .border-slate-600 { border-color: #94a3b8 !important; }
+html.light .border-red-700   { border-color: #fca5a5 !important; }
+html.light .hover\:border-slate-500:hover { border-color: #94a3b8 !important; }
+
+/* Danger button text & border in light mode */
+html.light .btn-danger {
+  color: #b91c1c         !important;
+  border-color: #fca5a5  !important;
+}
+
+/* — Scrollbar — */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: var(--scroll-track); }
+::-webkit-scrollbar-thumb  { background: var(--scroll-thumb); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-h); }
+
+/* — Smooth theme transitions (backgrounds, borders, text only) — */
+*  { transition-property: background-color, border-color, color;
+     transition-duration: 0.2s; transition-timing-function: ease; }
+/* Never transition transforms / opacity — would break chart animations */
+*[style*="transform"],
+*[style*="opacity"],
+svg *,
+canvas * { transition: none !important; }
