@@ -1,35 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <defs>
-    <!-- Gold gradient for rupee symbol -->
-    <linearGradient id="goldBody" x1="10%" y1="0%" x2="90%" y2="100%">
-      <stop offset="0%"   stop-color="#fffbd0"/>
-      <stop offset="12%"  stop-color="#ffe066"/>
-      <stop offset="30%"  stop-color="#f0a500"/>
-      <stop offset="52%"  stop-color="#c87800"/>
-      <stop offset="75%"  stop-color="#a05c00"/>
-      <stop offset="100%" stop-color="#d4a017"/>
+
+    <!-- Gold face: top-light to bottom-shadow -->
+    <linearGradient id="goldFace" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%"   stop-color="#fff5a0"/>
+      <stop offset="20%"  stop-color="#ffd740"/>
+      <stop offset="55%"  stop-color="#e09000"/>
+      <stop offset="100%" stop-color="#7a4200"/>
     </linearGradient>
 
-    <!-- Gold gradient for circle stroke -->
-    <linearGradient id="goldCircle" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%"   stop-color="#ffe066"/>
-      <stop offset="50%"  stop-color="#f0a500"/>
-      <stop offset="100%" stop-color="#c87800"/>
+    <!-- Ring stroke: light top-left → dark bottom-right (bevel) -->
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#fff5a0"/>
+      <stop offset="25%"  stop-color="#ffd740"/>
+      <stop offset="60%"  stop-color="#c07800"/>
+      <stop offset="100%" stop-color="#5c2e00"/>
     </linearGradient>
+
+    <!-- Soft drop-shadow for rupee symbol -->
+    <filter id="rupeeDepth" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="3" dy="5" stdDeviation="4"
+          flood-color="#3d1800" flood-opacity="0.7"/>
+    </filter>
+
+    <!-- Soft drop-shadow for ring -->
+    <filter id="ringDepth" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="2" dy="4" stdDeviation="5"
+          flood-color="#2a1000" flood-opacity="0.6"/>
+    </filter>
+
   </defs>
 
-  <!-- Golden circle border - thick stroke, transparent fill -->
-  <circle cx="100" cy="100" r="90" fill="none"
-      stroke="url(#goldCircle)"
-      stroke-width="7"/>
+  <!-- Ring shadow (offset dark circle for depth) -->
+  <circle cx="102" cy="104" r="90" fill="none"
+      stroke="#3d1800" stroke-width="10" stroke-opacity="0.45"/>
 
-  <!-- ₹ symbol — golden -->
-  <text
-    x="100" y="140"
-    text-anchor="middle"
-    font-family="'Noto Sans', 'Arial Unicode MS', Arial, sans-serif"
-    font-size="130"
-    font-weight="900"
-    fill="url(#goldBody)"
-  >₹</text>
+  <!-- Main ring with bevel gradient -->
+  <circle cx="100" cy="100" r="90" fill="none"
+      stroke="url(#ringGrad)" stroke-width="9"
+      filter="url(#ringDepth)"/>
+
+  <!-- Subtle top-left highlight arc on ring -->
+  <circle cx="100" cy="100" r="90" fill="none"
+      stroke="#fffacc" stroke-width="2.5" stroke-opacity="0.5"
+      stroke-dasharray="70 495" stroke-dashoffset="-335"/>
+
+  <!-- Rupee shadow (single offset layer) -->
+  <text x="103" y="144" text-anchor="middle"
+      font-family="'Noto Sans','Arial Unicode MS',Arial,sans-serif"
+      font-size="128" font-weight="900"
+      fill="#3d1800" opacity="0.5">₹</text>
+
+  <!-- Rupee main face -->
+  <text x="100" y="140" text-anchor="middle"
+      font-family="'Noto Sans','Arial Unicode MS',Arial,sans-serif"
+      font-size="128" font-weight="900"
+      fill="url(#goldFace)"
+      filter="url(#rupeeDepth)">₹</text>
+
+  <!-- Subtle top-left glint on rupee -->
+  <text x="100" y="140" text-anchor="middle"
+      font-family="'Noto Sans','Arial Unicode MS',Arial,sans-serif"
+      font-size="128" font-weight="900"
+      fill="#fffacc" opacity="0.18">₹</text>
+
 </svg>
