@@ -270,7 +270,7 @@ export default function InputPanel({
   onAddIncomeReset,
   onUpdateIncomeReset,
   onRemoveIncomeReset,
-  emis,
+  emis = [],
   onAddEmi,
   onUpdateEmi,
   onRemoveEmi,
