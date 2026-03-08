@@ -9,7 +9,6 @@ import {
   IncomeExpenseChart,
   ComparativeNetWorthChart,
 } from './components/Charts';
-import FormulaExplainer from './components/FormulaExplainer';
 import ShareBar from './components/ShareBar';
 
 function LegalOverlay({ onClose }) {
@@ -181,7 +180,6 @@ export default function App() {
               onUpdate={updateBigIncome}
               onRemove={removeBigIncome}
             />
-            <FormulaExplainer inputs={inputs} results={apiResults} />
           </div>
 
           {/* Right column: Results */}
