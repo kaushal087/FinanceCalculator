@@ -61,10 +61,10 @@ function LegalOverlay({ onClose }) {
 
 function FFMeaning() {
   const [open, setOpen] = useState(false);
-  const btnRef = useRef(null);
   const ref    = useRef(null);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const tipRef = useRef(null);
 
+  // Close on outside click
   useEffect(() => {
     if (!open) return;
     const handler = (e) => {
@@ -74,29 +74,30 @@ function FFMeaning() {
     return () => document.removeEventListener('click', handler, true);
   }, [open]);
 
-  // Position tooltip via fixed coords so sticky-header overflow never clips it
+  // Clamp horizontally within viewport
   useEffect(() => {
-    if (!open || !btnRef.current) return;
-    const r    = btnRef.current.getBoundingClientRect();
-    const TIP_W = 320; // w-80
+    if (!open || !tipRef.current) return;
+    const el = tipRef.current;
+    el.style.transform = '';
+    const { right, left } = el.getBoundingClientRect();
     const MARGIN = 8;
-    const left = Math.min(r.left, window.innerWidth - TIP_W - MARGIN);
-    setPos({ top: r.bottom + 6, left: Math.max(MARGIN, left) });
+    if (right > window.innerWidth - MARGIN) {
+      el.style.transform = `translateX(${-(right - (window.innerWidth - MARGIN))}px)`;
+    } else if (left < MARGIN) {
+      el.style.transform = `translateX(${MARGIN - left}px)`;
+    }
   }, [open]);
 
   return (
     <span ref={ref} className="relative inline-flex items-center">
       <button
-        ref={btnRef}
         onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
         className="ml-2 w-5 h-5 rounded-full bg-slate-700 hover:bg-slate-600 text-blue-300 hover:text-blue-200 text-[13px] font-bold leading-none flex items-center justify-center transition-colors"
         title="How this calculator works"
         aria-label="How this calculator works"
       >ℹ</button>
       {open && (
-        <div
-          style={{ position: 'fixed', top: pos.top, left: pos.left, width: 320 }}
-          className="z-[9999] bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
+        <div ref={tipRef} className="absolute top-7 left-0 z-50 w-80 bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
           <p className="font-bold text-white text-sm">📊 Finance Calculator — How it works</p>
 
           <div>
