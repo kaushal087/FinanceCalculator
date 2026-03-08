@@ -8,7 +8,7 @@ import { formatCompact, formatINR } from '../utils/format';
 import InfoTip from './InfoTip';
 import { useTheme } from '../context/ThemeContext';
 import {
-  annualIncome,
+  annualIncomeWithResets,
   annualExpense,
   annualExpenseWithResets,
   annualEmiAtYear,
@@ -171,7 +171,7 @@ export function CurrentNWChart({ inputs }) {
     let nw = currentNW;
     for (let y = 1; y <= stopY; y++) {
       const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
-      const income       = annualIncome(y, inputs);
+      const income       = annualIncomeWithResets(y, inputs, inputs.income_resets);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
 
@@ -188,18 +188,21 @@ export function CurrentNWChart({ inputs }) {
     return rows;
   }, [inputs, currentNW, r, stopY, baseExp, inflation]);
 
-  // Freedom year: first year when portfolio returns alone cover all expenses *forever*.
-  // Uses the Gordon Growth Model perpetuity: NW * (r - inf) >= expense
-  // (nominal rate alone overstates capacity — expenses inflate each year).
-  const realR = r - inflation / 100; // real return (decimal)
+  // Freedom year: first year when net worth covers all remaining expenses (finite DCF).
+  // Consistent with the Required Corpus box which uses calcExpenseOnlyCorpus (finite PV sum).
+  // If already free at year 0, return 0 immediately so the box and the line agree.
+  const realR = r - inflation / 100; // real return (decimal, used as fallback perpetuity check)
   const freedomYear = useMemo(() => {
+    // Already free today — matches the "Financially Free Now" box condition
+    if (currentNW > 0 && requiredCorpus > 0 && currentNW >= requiredCorpus) return 0;
     if (realR <= 0) return null;
     for (const row of data) {
+      if (row.year === 0) continue; // year-0 already handled above
       const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(row.year, inputs.emis);
       if (row['Net Worth'] > 0 && row['Net Worth'] * realR >= exp) return row.year;
     }
     return null;
-  }, [data, realR, baseExp, inflation, inputs]);
+  }, [data, realR, baseExp, inflation, inputs, currentNW, requiredCorpus]);
 
   // Freedom status effect — must be before any early return (Rules of Hooks)
   // null = not yet evaluated, true = free, false = not free
@@ -576,7 +579,7 @@ export function ComparativeNetWorthChart({ inputs }) {
 
         for (let y = 1; y <= stopY; y++) {
           const expense      = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
-          const income       = annualIncome(y, overrideInputs);
+          const income       = annualIncomeWithResets(y, overrideInputs, overrideInputs.income_resets);
           const bigExpAtYear = bigExpMap[y] || 0;
           const bigIncAtYear = bigIncMap[y] || 0;
 
