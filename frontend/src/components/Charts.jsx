@@ -19,10 +19,29 @@ import {
 
 // ─── Shared UI ───────────────────────────────────────────────────────────
 
+function useClampToViewport() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.transform = '';
+    const { right, left } = el.getBoundingClientRect();
+    const MARGIN = 8;
+    const vw = window.innerWidth;
+    if (right > vw - MARGIN) {
+      el.style.transform = `translateX(${-(right - (vw - MARGIN))}px)`;
+    } else if (left < MARGIN) {
+      el.style.transform = `translateX(${MARGIN - left}px)`;
+    }
+  });
+  return ref;
+}
+
 function DualTooltip({ active, payload, label }) {
+  const ref = useClampToViewport();
   if (!active || !payload || !payload.length) return null;
   return (
-    <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[200px]">
+    <div ref={ref} className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[200px]">
       <p className="font-bold text-slate-200 mb-2">Year {label}</p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color }} className="mb-0.5">
@@ -443,6 +462,7 @@ const INF_SHADE = { 6: 'light', 7: 'mid', 8: 'dark' };
 const INF_DASHES = { 6: undefined, 7: '5 3', 8: '2 2' };
 
 function CompTooltip({ active, payload, label, lines }) {
+  const ref = useClampToViewport();
   if (!active || !payload || !payload.length) return null;
 
   // Build lookup: key → line metadata
@@ -460,7 +480,7 @@ function CompTooltip({ active, payload, label, lines }) {
   });
 
   return (
-    <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[290px]">
+    <div ref={ref} className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[290px]">
       <p className="font-bold text-slate-200 mb-1">Year {label}</p>
       <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-wide">Ranked by freedom year ↑</p>
       {sorted.map((p, idx) => {

@@ -61,7 +61,9 @@ function LegalOverlay({ onClose }) {
 
 function FFMeaning() {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const btnRef = useRef(null);
+  const ref    = useRef(null);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
 
   useEffect(() => {
     if (!open) return;
@@ -72,16 +74,29 @@ function FFMeaning() {
     return () => document.removeEventListener('click', handler, true);
   }, [open]);
 
+  // Position tooltip via fixed coords so sticky-header overflow never clips it
+  useEffect(() => {
+    if (!open || !btnRef.current) return;
+    const r    = btnRef.current.getBoundingClientRect();
+    const TIP_W = 320; // w-80
+    const MARGIN = 8;
+    const left = Math.min(r.left, window.innerWidth - TIP_W - MARGIN);
+    setPos({ top: r.bottom + 6, left: Math.max(MARGIN, left) });
+  }, [open]);
+
   return (
     <span ref={ref} className="relative inline-flex items-center">
       <button
+        ref={btnRef}
         onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
         className="ml-2 w-5 h-5 rounded-full bg-slate-700 hover:bg-slate-600 text-blue-300 hover:text-blue-200 text-[13px] font-bold leading-none flex items-center justify-center transition-colors"
         title="How this calculator works"
         aria-label="How this calculator works"
       >ℹ</button>
       {open && (
-        <div className="absolute top-7 left-0 z-50 w-80 bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
+        <div
+          style={{ position: 'fixed', top: pos.top, left: pos.left, width: 320 }}
+          className="z-[9999] bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
           <p className="font-bold text-white text-sm">📊 Finance Calculator — How it works</p>
 
           <div>
@@ -162,9 +177,10 @@ export default function App() {
             <div>
               <h1 className="text-lg font-bold text-white leading-tight flex items-center gap-1">
                 Finance Calculator
+                <span className="text-[10px] font-semibold tracking-wide uppercase bg-blue-600/30 text-blue-300 border border-blue-500/40 px-1.5 py-0.5 rounded-full leading-none">β</span>
                 <FFMeaning />
               </h1>
-              <p className="text-xs text-slate-400">Know your number. Plan your path to financial freedom.</p>
+              <p className="hidden sm:block text-xs text-slate-400">Know your number. Plan your path to financial freedom.</p>
             </div>
           </div>
           <div className="flex items-center gap-3">

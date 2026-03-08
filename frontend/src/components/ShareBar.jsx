@@ -84,7 +84,7 @@ export default function ShareBar({ inputs, results }) {
   };
 
   return (
-    <div className="flex items-center gap-3 flex-wrap">
+    <div className="hidden sm:flex items-center gap-3 flex-wrap">
       <button
         onClick={handleCopyURL}
         className="btn-secondary flex items-center gap-1.5 text-xs"
