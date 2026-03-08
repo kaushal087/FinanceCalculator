@@ -4,6 +4,7 @@ import { saveState, loadState } from '../utils/storage';
 import {
   annualExpenseWithResets,
   annualIncomeWithResets,
+  annualEmiAtYear,
   pvOfBigExpenses,
   pvOfBigIncomes,
   safeCorpus,
@@ -16,13 +17,12 @@ function calculateCorpus(inputs, returnRate) {
   const inf     = Number(inputs.inflation_rate);
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
-  const flatEmiAnnual = Number(inputs.monthly_emi ?? 0) * 12; // EMIs are fixed, no inflation
 
   let rawCorpus    = 0;
   let crossoverYear = null;
 
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis ?? []);
     const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
     rawCorpus += (exp - inc) / Math.pow(1 + r, y);
     if (crossoverYear === null && inc >= exp) crossoverYear = y;
@@ -33,7 +33,7 @@ function calculateCorpus(inputs, returnRate) {
   const bigIncPv    = pvOfBigIncomes(inputs.big_incomes  ?? [], returnRate);
   const totalCorpus = Math.max(baseCorpus + bigExpPv - bigIncPv, 0);
 
-  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets) + flatEmiAnnual;
+  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis ?? []);
   const annualIncY0 = annualIncomeWithResets(0, inputs, inputs.income_resets);
   const netExpY0    = annualExpY0 - annualIncY0;
   const realReturn  = returnRate - inf;
@@ -71,7 +71,7 @@ function runCalculations(inp) {
 
 const DEFAULT_STATE = {
   monthly_expense: 70000,
-  monthly_emi: 0,            // fixed EMIs (home/car/student loan) — no inflation applied
+  emis: [],                  // time-bound EMIs [{id,label,amount,from_year,to_year}] — no inflation applied
   monthly_income: 100000,
   income_growth_type: 'percentage',
   income_growth_value: 5,
@@ -95,10 +95,13 @@ const DEFAULT_STATE = {
 function getInitialState() {
   const persisted = loadState();
   // Only pass through decodeURLToState when there are actual URL params in the address bar.
+  // Merge with DEFAULT_STATE so new fields (e.g. emis) are always present
+  // even when loading state saved before they were introduced.
+  const merged = persisted ? { ...DEFAULT_STATE, ...persisted } : DEFAULT_STATE;
   if (window.location.search.length > 1) {
-    return decodeURLToState(persisted ?? DEFAULT_STATE);
+    return decodeURLToState(merged);
   }
-  return persisted ?? DEFAULT_STATE;
+  return merged;
 }
 
 export function useCalculator() {
@@ -291,6 +294,38 @@ export function useCalculator() {
     }));
   }, []);
 
+  const addEmi = useCallback((preset) => {
+    setInputs((prev) => ({
+      ...prev,
+      emis: [
+        ...(prev.emis ?? []),
+        {
+          id:        Date.now(),
+          label:     preset?.label     ?? '',
+          amount:    preset?.amount    ?? 20000,
+          from_year: preset?.from_year ?? 0,
+          to_year:   preset?.to_year   ?? 20,
+        },
+      ],
+    }));
+  }, []);
+
+  const updateEmi = useCallback((id, field, value) => {
+    setInputs((prev) => ({
+      ...prev,
+      emis: (prev.emis ?? []).map((e) =>
+        e.id === id ? { ...e, [field]: value } : e
+      ),
+    }));
+  }, []);
+
+  const removeEmi = useCallback((id) => {
+    setInputs((prev) => ({
+      ...prev,
+      emis: (prev.emis ?? []).filter((e) => e.id !== id),
+    }));
+  }, []);
+
   return {
     inputs,
     debouncedInputs,
@@ -310,5 +345,8 @@ export function useCalculator() {
     addIncomeReset,
     updateIncomeReset,
     removeIncomeReset,
+    addEmi,
+    updateEmi,
+    removeEmi,
   };
 }
