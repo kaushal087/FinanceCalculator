@@ -8,6 +8,7 @@ const PRESETS = [
   { label: 'Car',           emoji: '🚗', year: 2,  amount: 1500000  },
   { label: 'Home Reno',     emoji: '🏠', year: 7,  amount: 2500000  },
   { label: 'World Trip',    emoji: '✈️', year: 4,  amount: 1000000  },
+  { label: 'Alimony',       emoji: '⚖️', year: 5,  amount: 2000000  },
 ];
 
 const BigExpensePlanner = memo(function BigExpensePlanner({

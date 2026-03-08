@@ -9,7 +9,7 @@ const EXPENSE_RESET_PRESETS = [
   { label: 'Move to smaller city', emoji: '🏙️', year: 5  },
   { label: 'Own house / no rent',  emoji: '🏠', year: 7  },
   { label: 'Kids grow up',         emoji: '👶', year: 15 },
-  { label: 'Semi-retirement',      emoji: '🌅', year: 10 },
+  { label: 'Married',              emoji: '💍', year: 3  },
   { label: 'Career break',         emoji: '⏸️', year: 8  },
 ];
 
