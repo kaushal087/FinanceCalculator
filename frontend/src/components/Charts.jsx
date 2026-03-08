@@ -445,39 +445,53 @@ const INF_DASHES = { 6: undefined, 7: '5 3', 8: '2 2' };
 function CompTooltip({ active, payload, label, lines }) {
   if (!active || !payload || !payload.length) return null;
 
-  // Build lookup: key → { humanLabel, freedomYear }
+  // Build lookup: key → line metadata
   const lineMap = {};
   (lines || []).forEach((l) => { lineMap[l.key] = l; });
 
+  const hoverYear = Number(label);
+
+  // Sort by freedom year ascending (null/never → Infinity), tiebreak by value descending
+  const sorted = [...payload].sort((a, b) => {
+    const fyA = lineMap[a.name]?.freedomYear ?? Infinity;
+    const fyB = lineMap[b.name]?.freedomYear ?? Infinity;
+    if (fyA !== fyB) return fyA - fyB;
+    return (b.value ?? 0) - (a.value ?? 0);
+  });
+
   return (
-    <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[260px]">
-      <p className="font-bold text-slate-200 mb-2">Year {label}</p>
-      {payload.map((p) => {
+    <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[290px]">
+      <p className="font-bold text-slate-200 mb-1">Year {label}</p>
+      <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-wide">Ranked by freedom year ↑</p>
+      {sorted.map((p, idx) => {
         const line = lineMap[p.name];
         const humanLabel = line?.label ?? p.name;
         const fy = line?.freedomYear ?? null;
-        const hoverYear = Number(label);
 
         let badge = null;
         if (fy !== null) {
           if (hoverYear > fy) {
-            // Already past freedom year
-            badge = <span className="ml-1.5 text-green-400 font-bold">✓ free (yr {fy})</span>;
+            badge = <span className="ml-1 text-green-400 font-semibold whitespace-nowrap">✓ yr {fy}</span>;
           } else if (hoverYear === fy) {
-            // Exactly at freedom year
-            badge = <span className="ml-1.5 text-green-400 font-bold">✓ free!</span>;
+            badge = <span className="ml-1 text-green-300 font-bold whitespace-nowrap">✓ free!</span>;
           } else {
-            // Not yet free
-            badge = <span className="ml-1.5 text-slate-500">→ yr {fy}</span>;
+            badge = <span className="ml-1 text-slate-500 whitespace-nowrap">→ yr {fy}</span>;
           }
+        } else {
+          badge = <span className="ml-1 text-red-500 whitespace-nowrap">✗ never</span>;
         }
-        // freedomYear === null: no badge
+
+        const rank = idx + 1;
+        const rankColor = rank === 1 ? 'text-yellow-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-600' : 'text-slate-600';
 
         return (
-          <p key={p.name} style={{ color: p.color }} className="mb-0.5 flex items-center">
-            <span className="flex-1">{humanLabel}: {formatCompact(p.value)}</span>
+          <div key={p.name} className="flex items-center gap-1.5 mb-0.5">
+            <span className={`w-4 text-right font-bold shrink-0 ${rankColor}`}>{rank}.</span>
+            <span className="w-2 h-2 rounded-full shrink-0 border border-slate-600" style={{ backgroundColor: p.color }} />
+            <span className="flex-1 text-slate-200">{humanLabel}</span>
+            <span style={{ color: p.color }} className="font-semibold">{formatCompact(p.value)}</span>
             {badge}
-          </p>
+          </div>
         );
       })}
     </div>
