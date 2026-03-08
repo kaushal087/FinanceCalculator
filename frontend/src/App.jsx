@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import './index.css';
 import { useCalculator } from './hooks/useCalculator';
 import InputPanel from './components/InputPanel';
@@ -61,8 +62,18 @@ function LegalOverlay({ onClose }) {
 
 function FFMeaning() {
   const [open, setOpen] = useState(false);
+  const [pos,  setPos]  = useState({ top: 0, left: 0 });
+  const btnRef = useRef(null);
   const ref    = useRef(null);
-  const tipRef = useRef(null);
+
+  function calcPos() {
+    if (!btnRef.current) return;
+    const r     = btnRef.current.getBoundingClientRect();
+    const TIP_W = 320;
+    const MARGIN = 8;
+    const left  = Math.min(r.left, window.innerWidth - TIP_W - MARGIN);
+    setPos({ top: r.bottom + 6, left: Math.max(MARGIN, left) });
+  }
 
   // Close on outside click
   useEffect(() => {
@@ -74,32 +85,31 @@ function FFMeaning() {
     return () => document.removeEventListener('click', handler, true);
   }, [open]);
 
-  // Clamp horizontally within viewport
+  // Position on open, then reposition on scroll/resize so it tracks the button
   useEffect(() => {
-    if (!open || !tipRef.current) return;
-    const el = tipRef.current;
-    requestAnimationFrame(() => {
-      el.style.transform = '';
-      const { right, left } = el.getBoundingClientRect();
-      const MARGIN = 8;
-      if (right > window.innerWidth - MARGIN) {
-        el.style.transform = `translateX(${-(right - (window.innerWidth - MARGIN))}px)`;
-      } else if (left < MARGIN) {
-        el.style.transform = `translateX(${MARGIN - left}px)`;
-      }
-    });
+    if (!open) return;
+    calcPos();
+    window.addEventListener('scroll', calcPos, true);
+    window.addEventListener('resize', calcPos);
+    return () => {
+      window.removeEventListener('scroll', calcPos, true);
+      window.removeEventListener('resize', calcPos);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   return (
     <span ref={ref} className="relative inline-flex items-center">
       <button
+        ref={btnRef}
         onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
         className="ml-2 w-5 h-5 rounded-full bg-slate-700 hover:bg-slate-600 text-blue-300 hover:text-blue-200 text-[13px] font-bold leading-none flex items-center justify-center transition-colors"
         title="How this calculator works"
         aria-label="How this calculator works"
       >ℹ</button>
-      {open && (
-        <div ref={tipRef} className="absolute top-7 left-0 z-50 w-80 bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
+      {open && createPortal(
+        <div style={{ position: 'fixed', top: pos.top, left: pos.left, width: 320, zIndex: 9999 }}
+          className="bg-slate-800 border border-slate-600 rounded-xl p-4 shadow-2xl text-xs text-slate-300 leading-relaxed space-y-3">
           <p className="font-bold text-white text-sm">📊 Finance Calculator — How it works</p>
 
           <div>
@@ -133,7 +143,8 @@ function FFMeaning() {
           </div>
 
           <p className="text-slate-500 border-t border-slate-700 pt-2">All calculations run in your browser. Nothing is sent anywhere.</p>
-        </div>
+        </div>,
+        document.body
       )}
     </span>
   );
