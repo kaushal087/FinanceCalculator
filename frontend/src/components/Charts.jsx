@@ -96,34 +96,35 @@ export function CurrentNWChart({ inputs }) {
   // Freedom status effect — must be before any early return (Rules of Hooks)
   // null = not yet evaluated, true = free, false = not free
   const wasFreeRef = useRef(null);
-  const [effect, setEffect] = useState(null); // null | 'gained' | 'lost'
+  const [effect, setEffect] = useState(null);       // null | 'gained' | 'lost'
+  const [effectKey, setEffectKey] = useState(0);    // bumped each time a new trigger fires
   const [effectVisible, setEffectVisible] = useState(false);
 
+  // DETECTION: watches the values, sets effect type + bumps key
   useEffect(() => {
     const isFree = currentNW > 0 && requiredCorpus > 0 && currentNW >= requiredCorpus;
     const prev = wasFreeRef.current;
 
-    // null→true or false→true → positive
-    // true→false              → negative
-    // null→false              → nothing
-    // no change               → nothing
     let type = null;
-    if ((prev === null && isFree === true) || (prev === false && isFree === true)) {
-      type = 'gained';
-    } else if (prev === true && isFree === false) {
-      type = 'lost';
-    }
+    if ((prev === null || prev === false) && isFree === true) type = 'gained';
+    else if (prev === true && isFree === false) type = 'lost';
 
     wasFreeRef.current = isFree;
-
     if (!type) return;
 
     setEffect(type);
+    setEffectKey((k) => k + 1);
+  }, [currentNW, requiredCorpus]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ANIMATION: only re-runs when effectKey bumps — NOT tied to typing deps
+  // so timers are never cancelled mid-flight by the user typing more values
+  useEffect(() => {
+    if (!effect) return;
     setEffectVisible(true);
     const hide  = setTimeout(() => setEffectVisible(false), 1400);
     const clear = setTimeout(() => setEffect(null), 1900);
     return () => { clearTimeout(hide); clearTimeout(clear); };
-  }, [currentNW, requiredCorpus]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [effectKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Compute min NW in the data to shade the negative zone
   if (!data.length) return null;
