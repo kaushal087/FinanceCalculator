@@ -192,18 +192,23 @@ html.light .bg-red-900\/30    { background-color: rgba(254,202,202,0.4)   !impor
 html.light .bg-red-900\/20    { background-color: rgba(254,202,202,0.3)   !important; }
 html.light .bg-red-900\/60    { background-color: rgba(254,202,202,0.5)   !important; }
 
-/* Coloured badge chips (Expense Reset, Income Reset section labels) */
+/* Coloured badge chips (Expense Reset, Income Reset, Big Expense section labels) */
+html.light .bg-yellow-900\/50 { background-color: rgba(254,243,199,0.9)   !important; }
+html.light .border-yellow-700 { border-color: #fbbf24                     !important; }
 html.light .bg-teal-900\/60   { background-color: rgba(204,251,241,0.8)   !important; }
-html.light .text-teal-300     { color: #0d9488                             !important; }
 html.light .border-teal-700   { border-color: #5eead4                     !important; }
 html.light .bg-purple-900\/60 { background-color: rgba(237,233,254,0.8)   !important; }
-html.light .text-purple-300   { color: #7c3aed                             !important; }
 html.light .border-purple-700 { border-color: #c4b5fd                     !important; }
 
-html.light .hover\:bg-red-800:hover     { background-color: #fecaca !important; }
+html.light .hover\:bg-red-800:hover     { background-color: #fee2e2 !important; }
 html.light .hover\:bg-slate-700:hover   { background-color: #e5e7eb !important; }
 html.light .hover\:bg-slate-600:hover   { background-color: #d1d5db !important; }
 html.light .active\:bg-slate-800:active { background-color: #f3f4f6 !important; }
+
+/* Preset pill buttons (Big Expense, Big Income, InputPanel reset presets)
+   Override to pure white so they feel light against the card background    */
+html.light button.bg-slate-800 { background-color: #ffffff !important; border-color: #d1d5db !important; }
+html.light button.bg-slate-800:hover { background-color: #f3f4f6 !important; }
 
 /* — Text — (one step darker than default dark-mode Tailwind values) */
 html.light .text-white     { color: #111827 !important; }
@@ -214,20 +219,33 @@ html.light .text-slate-400 { color: #4b5563 !important; }
 html.light .text-slate-500 { color: #6b7280 !important; }
 html.light .text-slate-600 { color: #9ca3af !important; }
 
-/* Accent colours — darkened for legibility on a light background */
-html.light .text-blue-300   { color: #2563eb !important; }
-html.light .text-blue-400   { color: #1d4ed8 !important; }
-html.light .text-indigo-400 { color: #4338ca !important; }
-html.light .text-amber-300  { color: #b45309 !important; }
-html.light .text-amber-400  { color: #92400e !important; }
-html.light .text-yellow-400 { color: #92400e !important; }
-html.light .text-green-400  { color: #15803d !important; }
-html.light .text-green-300  { color: #16a34a !important; }
-html.light .text-red-300    { color: #b91c1c !important; }
-html.light .text-red-400    { color: #dc2626 !important; }
-html.light .text-red-500    { color: #ef4444 !important; }
-html.light .text-orange-300 { color: #c2410c !important; }
-html.light .hover\:text-slate-200:hover { color: #1e293b !important; }
+/* Accent colours — deep shades for clear legibility on a white background */
+html.light .text-blue-300          { color: #1d4ed8 !important; }  /* blue-700  */
+html.light .text-blue-400          { color: #1e40af !important; }  /* blue-800  */
+html.light .text-indigo-400        { color: #3730a3 !important; }  /* indigo-800 */
+html.light .text-amber-300         { color: #92400e !important; }  /* amber-800 */
+html.light .text-amber-400         { color: #78350f !important; }  /* amber-900 */
+html.light .text-yellow-300        { color: #854d0e !important; }  /* yellow-800 */
+html.light .text-yellow-400        { color: #713f12 !important; }  /* yellow-900 */
+html.light .text-green-300         { color: #166534 !important; }  /* green-800 */
+html.light .text-green-400         { color: #14532d !important; }  /* green-900 */
+html.light .text-teal-300          { color: #0f766e !important; }  /* teal-700  */
+html.light .text-teal-400          { color: #0d9488 !important; }  /* teal-600  */
+html.light .text-purple-300        { color: #6d28d9 !important; }  /* purple-700 */
+html.light .text-purple-400        { color: #5b21b6 !important; }  /* purple-800 */
+html.light .text-orange-300        { color: #9a3412 !important; }  /* orange-800 */
+html.light .text-orange-400        { color: #7c2d12 !important; }  /* orange-900 */
+html.light .text-red-300           { color: #b91c1c !important; }  /* red-700   */
+html.light .text-red-400           { color: #991b1b !important; }  /* red-800   */
+html.light .text-red-500           { color: #7f1d1d !important; }  /* red-900   */
+html.light .hover\:text-slate-200:hover  { color: #1e293b !important; }
+html.light .hover\:text-yellow-300:hover { color: #854d0e !important; }
+html.light .hover\:text-teal-300:hover   { color: #0f766e !important; }
+html.light .hover\:text-teal-400:hover   { color: #0d9488 !important; }
+html.light .hover\:text-purple-300:hover { color: #6d28d9 !important; }
+html.light .hover\:text-purple-400:hover { color: #5b21b6 !important; }
+html.light .hover\:text-orange-300:hover { color: #9a3412 !important; }
+html.light .hover\:text-green-300:hover  { color: #166534 !important; }
 
 /* Placeholder text inside inputs */
 html.light .placeholder-slate-600::placeholder { color: #9ca3af !important; }
@@ -238,13 +256,28 @@ html.light .border-slate-800 { border-color: #d1d5db !important; }
 html.light .border-slate-700 { border-color: #9ca3af !important; }
 html.light .border-slate-600 { border-color: #6b7280 !important; }
 html.light .border-red-700   { border-color: #fca5a5 !important; }
-html.light .hover\:border-slate-500:hover { border-color: #6b7280 !important; }
+html.light .border-teal-800  { border-color: #5eead4 !important; }
+html.light .border-teal-600  { border-color: #0d9488 !important; }
+html.light .border-purple-800 { border-color: #c4b5fd !important; }
+html.light .border-purple-600 { border-color: #7c3aed !important; }
+html.light .border-orange-800 { border-color: #fed7aa !important; }
+html.light .border-orange-600 { border-color: #ea580c !important; }
+html.light .border-yellow-700 { border-color: #fbbf24 !important; }
+html.light .hover\:border-slate-500:hover  { border-color: #6b7280 !important; }
+html.light .hover\:border-yellow-600:hover { border-color: #d97706 !important; }
+html.light .hover\:border-teal-600:hover   { border-color: #0d9488 !important; }
+html.light .hover\:border-purple-600:hover { border-color: #7c3aed !important; }
+html.light .hover\:border-orange-600:hover { border-color: #ea580c !important; }
 
 /* Danger button text & border in light mode */
 html.light .btn-danger {
   color: #b91c1c         !important;
   border-color: #fca5a5  !important;
 }
+
+/* Recharts legend item text — overrides the inline color Recharts sets from
+   the line's stroke, which can be a very light shade unreadable on white    */
+html.light .recharts-legend-item-text { color: #1f2937 !important; }
 
 /* — Scrollbar — */
 ::-webkit-scrollbar        { width: 6px; height: 6px; }
