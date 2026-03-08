@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://financialfreedomcalculator.app/sitemap.xml
+Sitemap: https://proud-pond-050920900.1.azurestaticapps.net/sitemap.xml
