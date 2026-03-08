@@ -25,7 +25,8 @@ const INCOME_RESET_PRESETS = [
   { label: 'Job Change',    emoji: '💼', year: 3  },
   { label: 'Promotion',     emoji: '🚀', year: 4  },
   { label: 'Job Loss',      emoji: '📉', year: 5  },
-  { label: 'Freelance',     emoji: '🖥️', year: 6  },
+  { label: 'Career Break',  emoji: '⏸️', year: 6  },
+  { label: 'Freelance',     emoji: '🖥️', year: 7  },
   { label: 'Early Retire',  emoji: '🏖️', year: 10 },
 ];
 

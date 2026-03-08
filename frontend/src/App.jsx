@@ -70,16 +70,19 @@ function ThemeToggle() {
       onClick={toggleTheme}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       aria-label="Toggle colour theme"
-      className="relative inline-flex items-center w-12 h-6 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+      className="relative inline-flex items-center w-12 h-6 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400"
       style={{
-        backgroundColor: isDark ? '#334155' : '#3b82f6',
-        borderColor:     isDark ? '#475569' : '#2563eb',
+        backgroundColor: isDark ? '#6b7280' : '#9ca3af',
+        borderColor:     isDark ? '#4b5563' : '#6b7280',
       }}
     >
       {/* sliding thumb */}
       <span
-        className="absolute flex items-center justify-center w-5 h-5 rounded-full bg-white shadow-sm text-[11px] transition-transform"
-        style={{ transform: isDark ? 'translateX(2px)' : 'translateX(26px)' }}
+        className="absolute flex items-center justify-center w-5 h-5 rounded-full shadow-sm text-[11px] transition-transform"
+        style={{
+          transform: isDark ? 'translateX(2px)' : 'translateX(26px)',
+          backgroundColor: isDark ? '#1e293b' : '#ffffff',
+        }}
       >
         {isDark ? '🌙' : '☀️'}
       </span>

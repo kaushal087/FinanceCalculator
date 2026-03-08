@@ -6,6 +6,7 @@ const PRESETS = [
   { label: 'Wedding',       emoji: '💍', year: 5,  amount: 3000000 },
   { label: "Child's Edu",   emoji: '🎓', year: 10, amount: 5000000 },
   { label: 'Medical Fund',  emoji: '🏥', year: 3,  amount: 2000000 },
+  { label: 'Gamble',         emoji: '🎰', year: 3,  amount: 500000  },
   { label: 'Car',           emoji: '🚗', year: 2,  amount: 1500000 },
   { label: 'Home Down Pay', emoji: '🏠', year: 7,  amount: 2500000 },
   { label: 'World Trip',    emoji: '✈️', year: 4,  amount: 1000000 },
