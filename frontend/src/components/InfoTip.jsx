@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 /**
- * InfoTip — a small ❓ circle that reveals a non-blocking tooltip on click.
+ * InfoTip — a small ℹ circle that reveals a non-blocking tooltip on click.
+ * Closes on any click outside the tooltip bubble.
  *
  * Props:
  *   text  — the help text to show (string or JSX)
@@ -9,8 +10,22 @@ import React, { useState } from 'react';
  */
 export default function InfoTip({ text, wide = false }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    // Use capture so we catch clicks even when inner elements stopPropagation
+    document.addEventListener('click', handler, true);
+    return () => document.removeEventListener('click', handler, true);
+  }, [open]);
+
   return (
-    <span className="relative inline-flex items-center align-middle">
+    <span ref={ref} className="relative inline-flex items-center align-middle">
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
@@ -18,13 +33,9 @@ export default function InfoTip({ text, wide = false }) {
         aria-label="Info"
       >ℹ</button>
       {open && (
-        <>
-          {/* Invisible full-screen backdrop — click anywhere to dismiss */}
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <span className={`absolute top-5 left-0 z-50 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-xs text-slate-300 leading-relaxed shadow-2xl ${wide ? 'w-72' : 'w-60'}`}>
-            {text}
-          </span>
-        </>
+        <span className={`absolute top-5 left-0 z-50 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-xs text-slate-300 leading-relaxed shadow-2xl ${wide ? 'w-72' : 'w-60'}`}>
+          {text}
+        </span>
       )}
     </span>
   );
