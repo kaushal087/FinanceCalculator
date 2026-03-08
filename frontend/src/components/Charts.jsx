@@ -5,6 +5,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { formatCompact, formatINR } from '../utils/format';
+import InfoTip from './InfoTip';
 import {
   annualIncome,
   annualExpense,
@@ -207,6 +208,13 @@ export function CurrentNWChart({ inputs }) {
         <div>
           <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
             <span>💰</span> Your Current Net Worth vs Expenses — {stopY}-Year Outlook
+            <InfoTip wide text={<>
+              <p className="font-semibold text-white mb-1">What this chart shows</p>
+              <p className="mb-1">Your <span className="text-indigo-300 font-medium">net worth</span> grows over time as you save your income surplus (income minus expenses). The <span className="text-orange-300 font-medium">annual expense</span> line shows what you'll need to spend each year after inflation.</p>
+              <p className="mb-1"><span className="text-green-300 font-medium">Financial freedom</span> is reached when your net worth is large enough that its investment returns alone can cover your expenses — you no longer need a salary.</p>
+              <p className="mb-1">The <span className="text-yellow-300 font-medium">Required Corpus</span> badge shows the lump sum needed today to sustain your lifestyle for {stopY} years.</p>
+              <p className="text-slate-400">A vertical dashed line marks the year your net worth is predicted to cross the required corpus (your freedom year).</p>
+            </>} />
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Starting from {formatCompact(currentNW)} · {midRate}% return · {inflation}% inflation
@@ -340,6 +348,13 @@ export function IncomeExpenseChart({ inputs }) {
         <div>
           <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
             <span>📉</span> Expense-Only Corpus — Full Depletion Over {stopY} Years
+            <InfoTip wide text={<>
+              <p className="font-semibold text-white mb-1">What this chart shows</p>
+              <p className="mb-1">This is a <span className="text-blue-300 font-medium">worst-case retirement model</span>: imagine you stop earning income today and live purely off a lump-sum corpus. How big does that corpus need to be to last exactly {stopY} years?</p>
+              <p className="mb-1">The <span className="text-blue-300 font-medium">Corpus Balance</span> line starts at the required amount and depletes year by year as expenses are withdrawn. It reaches ₹0 at year {stopY} by design.</p>
+              <p className="mb-1">The <span className="text-orange-300 font-medium">Annual Expenses</span> line rises over time due to inflation — showing why you need a bigger corpus than you might expect.</p>
+              <p className="text-slate-400">One-off big expenses reduce the corpus faster; windfalls (like a property sale) slow the depletion. Both are reflected here.</p>
+            </>} />
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Corpus needed if you earn no regular income — funds all expenses until year {stopY}.
@@ -548,6 +563,14 @@ export function ComparativeNetWorthChart({ inputs }) {
       <div>
         <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
           <span>🌡️</span> Net Worth Comparison — 9 Scenarios
+          <InfoTip wide text={<>
+            <p className="font-semibold text-white mb-1">What this chart shows</p>
+            <p className="mb-1">You can't know exactly what returns or inflation will be. This chart plots <span className="text-slate-200 font-medium">9 possible futures</span> simultaneously using a 3×3 grid of assumptions.</p>
+            <p className="mb-1"><span className="text-slate-200 font-medium">Return rates:</span> 10%, 11%, 12% (shown by <span className="text-red-300">red</span>, <span className="text-green-300">green</span>, <span className="text-blue-300">blue</span> colour families).</p>
+            <p className="mb-1"><span className="text-slate-200 font-medium">Inflation rates:</span> 6%, 7%, 8% (shown by solid, dashed, dotted line styles within each colour).</p>
+            <p className="mb-1">All 9 lines start from your current net worth. Lines that dip below ₹0 mean the corpus runs out before year {stopY} under those conditions.</p>
+            <p className="text-slate-400">Use this to stress-test your plan — if even the pessimistic lines stay positive, you're in a very strong position.</p>
+          </>} />
         </h3>
         <p className="text-xs text-slate-500 mt-1">
           Fixed grid: returns 10/11/12% × inflation 6/7/8%. All lines start from your current net worth of{' '}
