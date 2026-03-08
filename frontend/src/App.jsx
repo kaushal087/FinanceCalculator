@@ -87,7 +87,7 @@ function FFMeaning() {
 export default function App() {
   const [legalOpen, setLegalOpen] = useState(false);
   const [freedomTrigger, setFreedomTrigger] = useState(null); // { type: 'gained'|'lost', id: number }
-  const wasFreeRef = useRef(false);
+  const wasFreeRef = useRef(null); // null = not yet evaluated
   const lastTriggerRef = useRef(0);
   const {
 
@@ -122,10 +122,12 @@ export default function App() {
     const nw = Number(inputs.current_networth) || 0;
     const isFree = nw > 0 && minCorpus > 0 && nw >= minCorpus;
 
-    const changed = isFree !== wasFreeRef.current;
-    const cooledDown = Date.now() - lastTriggerRef.current > 3000;
-
-    if (changed || (isFree && cooledDown)) {
+    const prev = wasFreeRef.current;
+    // null→true  or  false→true  → positive effect
+    // true→false                 → negative effect
+    // null→false                 → no effect (first load, not free yet)
+    // no change                  → no effect
+    if ((prev === null && isFree === true) || (prev !== null && prev !== isFree)) {
       lastTriggerRef.current = Date.now();
       setFreedomTrigger({ type: isFree ? 'gained' : 'lost', id: lastTriggerRef.current });
     }
