@@ -60,30 +60,6 @@ function LegalOverlay({ onClose }) {
   );
 }
 
-function FreedomCelebration() {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(false), 1500);
-    return () => clearTimeout(t);
-  }, []);
-
-  return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center pointer-events-none transition-opacity duration-500 ${
-        visible ? 'opacity-100' : 'opacity-0'
-      }`}
-    >
-      <div className="flex flex-col items-center gap-3 select-none">
-        <div className="text-6xl animate-bounce">🎉</div>
-        <div className="bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-slate-900 font-extrabold text-2xl sm:text-3xl px-8 py-4 rounded-2xl shadow-2xl tracking-tight">
-          You are Financially Free! 🏆
-        </div>
-        <div className="text-7xl animate-bounce" style={{ animationDelay: '0.15s' }}>🎊</div>
-      </div>
-    </div>
-  );
-}
-
 function FFMeaning() {
   const [open, setOpen] = useState(false);
   return (
@@ -117,8 +93,9 @@ function FFMeaning() {
 
 export default function App() {
   const [legalOpen, setLegalOpen] = useState(false);
-  const [showCelebration, setShowCelebration] = useState(false);
+  const [freedomTrigger, setFreedomTrigger] = useState(null); // { type: 'gained'|'lost', id: number }
   const wasFreeRef = useRef(false);
+  const lastTriggerRef = useRef(0);
   const {
 
     inputs,
@@ -143,16 +120,21 @@ export default function App() {
 
   const apiResults = results?.results || null;
 
-  // Detect when user becomes financially free (networth >= required corpus)
+  // Fire freedom status effect when transitioning gained ↔ lost.
+  // Cooldown of 3 s prevents re-firing on every keystroke while state unchanged.
   useEffect(() => {
     if (!apiResults) return;
     const entries = Object.values(apiResults);
     const minCorpus = Math.min(...entries.map((d) => d.total_corpus));
     const nw = Number(inputs.current_networth) || 0;
     const isFree = nw > 0 && minCorpus > 0 && nw >= minCorpus;
-    if (isFree && !wasFreeRef.current) {
-      setShowCelebration(true);
-      setTimeout(() => setShowCelebration(false), 2500);
+
+    const changed = isFree !== wasFreeRef.current;
+    const cooledDown = Date.now() - lastTriggerRef.current > 3000;
+
+    if (changed || (isFree && cooledDown)) {
+      lastTriggerRef.current = Date.now();
+      setFreedomTrigger({ type: isFree ? 'gained' : 'lost', id: lastTriggerRef.current });
     }
     wasFreeRef.current = isFree;
   }, [apiResults, inputs.current_networth]);
@@ -160,7 +142,6 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {legalOpen && <LegalOverlay onClose={() => setLegalOpen(false)} />}
-      {showCelebration && <FreedomCelebration key={Date.now()} />}
 
       {/* Header */}
       <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40 shadow-xl">
@@ -234,7 +215,7 @@ export default function App() {
 
           {/* Right column: Results */}
           <div className="xl:col-span-2 space-y-5">
-            <CurrentNWChart inputs={debouncedInputs} />
+            <CurrentNWChart inputs={debouncedInputs} freedomTrigger={freedomTrigger} />
             <ComparativeNetWorthChart inputs={debouncedInputs} />
             <IncomeExpenseChart inputs={debouncedInputs} />
           </div>

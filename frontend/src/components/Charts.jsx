@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   ComposedChart, Area, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -32,7 +32,7 @@ function DualTooltip({ active, payload, label }) {
 }
 
 // ─── Chart 1: Current Net Worth vs Expenses ───────────────────────────────
-export function CurrentNWChart({ inputs }) {
+export function CurrentNWChart({ inputs, freedomTrigger }) {
   const stopY     = Number(inputs?.income_stop_year ?? 30);
   const midRate   = Number(inputs?.return_rate ?? 8);
   const r         = midRate / 100;
@@ -93,6 +93,18 @@ export function CurrentNWChart({ inputs }) {
     return null;
   }, [data, realR, baseExp, inflation]);
 
+  // Freedom status effect — must be before any early return (Rules of Hooks)
+  const [effect, setEffect] = useState(null); // null | 'gained' | 'lost'
+  const [effectVisible, setEffectVisible] = useState(false);
+  useEffect(() => {
+    if (!freedomTrigger) return;
+    setEffect(freedomTrigger.type);
+    setEffectVisible(true);
+    const hide = setTimeout(() => setEffectVisible(false), 1400);
+    const clear = setTimeout(() => setEffect(null), 1900);
+    return () => { clearTimeout(hide); clearTimeout(clear); };
+  }, [freedomTrigger?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Compute min NW in the data to shade the negative zone
   if (!data.length) return null;
 
@@ -111,7 +123,26 @@ export function CurrentNWChart({ inputs }) {
             {currentNW < 0 && <span className="text-slate-400 ml-1">(currently in debt — income surplus will pay it down over time)</span>}
           </p>
         </div>
-        <div className={`text-right rounded-xl px-4 py-2 border ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
+        <div className={`relative text-right rounded-xl px-4 py-2 border overflow-hidden ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
+          {/* Freedom status overlay */}
+          {effect && (
+            <div
+              className={`absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none transition-opacity duration-500 rounded-xl ${
+                effectVisible ? 'opacity-100' : 'opacity-0'
+              } ${
+                effect === 'gained'
+                  ? 'bg-green-400/20'
+                  : 'bg-red-500/20'
+              }`}
+            >
+              <span className="text-2xl">{effect === 'gained' ? '🎉' : '😞'}</span>
+              <span className={`text-xs font-extrabold tracking-wide ${
+                effect === 'gained' ? 'text-green-300' : 'text-red-300'
+              }`}>
+                {effect === 'gained' ? 'Financially Free!' : 'Not Free Yet'}
+              </span>
+            </div>
+          )}
           <p className="text-xs text-slate-400">Required Corpus</p>
           <p className={`text-2xl font-extrabold leading-tight ${isAboveRequired ? 'text-green-400' : 'text-red-400'}`}>
             {formatCompact(requiredCorpus)}
