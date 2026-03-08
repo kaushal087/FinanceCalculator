@@ -7,7 +7,10 @@ export default function FormulaExplainer({ inputs, results }) {
   const returnRate = inputs.return_rate ?? 12;
   const r12 = results?.[String(returnRate)] || (results ? Object.values(results)[0] : null);
 
-  const annualExp = (inputs.monthly_expense * 12).toLocaleString('en-IN');
+  const monthlyEmi = Number(inputs.monthly_emi ?? 0);
+  const annualExp = r12
+    ? r12.annual_expense_y0.toLocaleString('en-IN')
+    : ((inputs.monthly_expense + monthlyEmi) * 12).toLocaleString('en-IN');
   const annualInc = (inputs.monthly_income * 12).toLocaleString('en-IN');
   const netExp = r12 ? r12.net_expense_y0.toLocaleString('en-IN') : '—';
   const realReturn = r12 ? r12.real_return : '—';
@@ -49,7 +52,11 @@ export default function FormulaExplainer({ inputs, results }) {
               <table className="w-full text-xs text-slate-300 border-collapse">
                 <tbody>
                   <tr className="border-b border-slate-700">
-                    <td className="py-1.5 text-slate-400">Annual Expense (₹{inputs.monthly_expense.toLocaleString('en-IN')}/mo × 12)</td>
+                    <td className="py-1.5 text-slate-400">
+                      Annual Expense (₹{inputs.monthly_expense.toLocaleString('en-IN')}/mo lifestyle
+                      {monthlyEmi > 0 ? ` + ₹${monthlyEmi.toLocaleString('en-IN')}/mo EMI` : ''}
+                      {' '}× 12)
+                    </td>
                     <td className="py-1.5 text-right font-mono">₹{annualExp}</td>
                   </tr>
                   <tr className="border-b border-slate-700">
