@@ -51,8 +51,6 @@ const BigExpensePlanner = memo(function BigExpensePlanner({
       {expenses.length === 0 ? (
         <p className="text-slate-500 text-sm text-center py-3 border border-dashed border-slate-700 rounded-lg">
           No big expenses yet. Click <strong className="text-slate-400">+ Add Expense</strong> or pick a preset above.
-          <br />
-          <span className="text-xs">You can add as many as you need — each is discounted to present value.</span>
         </p>
       ) : (
         <div className="space-y-2">
