@@ -31,6 +31,72 @@ function DualTooltip({ active, payload, label }) {
   );
 }
 
+// ─── Sparkle burst effect (rendered to the LEFT of a box) ──────────────
+function SparklesBurst({ type, visible }) {
+  const isGained = type === 'gained';
+
+  const particles = isGained
+    ? [
+        { char: '✦', tx: -58, ty: -22, delay: 0,   color: '#fbbf24', size: 15 },
+        { char: '✧', tx: -62, ty:   0, delay: 55,  color: '#86efac', size: 13 },
+        { char: '✸', tx: -55, ty:  22, delay: 110, color: '#fde68a', size: 14 },
+        { char: '★', tx: -42, ty: -32, delay: 30,  color: '#6ee7b7', size: 12 },
+        { char: '✦', tx: -42, ty:  32, delay: 80,  color: '#fcd34d', size: 11 },
+        { char: '✧', tx: -28, ty: -18, delay: 140, color: '#a7f3d0', size: 13 },
+        { char: '✸', tx: -28, ty:  18, delay: 20,  color: '#fbbf24', size: 10 },
+        { char: '★', tx: -48, ty:   8, delay: 100, color: '#86efac', size: 12 },
+      ]
+    : [
+        { char: '•', tx: -12, ty:  32, delay: 0,   color: '#f87171', size: 14 },
+        { char: '✕', tx: -28, ty:  36, delay: 50,  color: '#fca5a5', size: 11 },
+        { char: '•', tx:  -6, ty:  44, delay: 100, color: '#ef4444', size: 12 },
+        { char: '✕', tx: -20, ty:  26, delay: 30,  color: '#fca5a5', size: 10 },
+        { char: '•', tx: -35, ty:  30, delay: 80,  color: '#f87171', size: 13 },
+        { char: '✕', tx: -10, ty:  48, delay: 60,  color: '#ef4444', size: 11 },
+      ];
+
+  return (
+    <div
+      className={`absolute pointer-events-none transition-opacity duration-500 ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
+      style={{ right: '100%', top: '50%', width: '80px', height: '90px', transform: 'translateY(-50%)' }}
+    >
+      <style>{`
+        @keyframes ff-spark {
+          0%   { transform: translate(0px,0px) scale(1.2); opacity: 1; }
+          60%  { opacity: 1; }
+          100% { transform: translate(var(--ff-tx),var(--ff-ty)) scale(0); opacity: 0; }
+        }
+        @keyframes ff-droop {
+          0%   { transform: translate(0px,0px) scale(1); opacity: 1; }
+          100% { transform: translate(var(--ff-tx),var(--ff-ty)) scale(0.2); opacity: 0; }
+        }
+      `}</style>
+      {particles.map((p, i) => (
+        <span
+          key={i}
+          style={{
+            position: 'absolute',
+            right: '6px',
+            top: '50%',
+            fontSize: `${p.size}px`,
+            color: p.color,
+            lineHeight: 1,
+            animation: `${
+              isGained ? 'ff-spark' : 'ff-droop'
+            } 1.1s ease-out ${p.delay}ms forwards`,
+            '--ff-tx': `${p.tx}px`,
+            '--ff-ty': `${p.ty}px`,
+          }}
+        >
+          {p.char}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 // ─── Chart 1: Current Net Worth vs Expenses ───────────────────────────────
 export function CurrentNWChart({ inputs }) {
   const stopY     = Number(inputs?.income_stop_year ?? 30);
@@ -144,33 +210,17 @@ export function CurrentNWChart({ inputs }) {
             {currentNW < 0 && <span className="text-slate-400 ml-1">(currently in debt — income surplus will pay it down over time)</span>}
           </p>
         </div>
-        <div className={`relative text-right rounded-xl px-4 py-2 border overflow-hidden ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
-          {/* Freedom status overlay */}
-          {effect && (
-            <div
-              className={`absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none transition-opacity duration-500 rounded-xl ${
-                effectVisible ? 'opacity-100' : 'opacity-0'
-              } ${
-                effect === 'gained'
-                  ? 'bg-green-400/20'
-                  : 'bg-red-500/20'
-              }`}
-            >
-              <span className="text-2xl">{effect === 'gained' ? '🎉' : '😞'}</span>
-              <span className={`text-xs font-extrabold tracking-wide ${
-                effect === 'gained' ? 'text-green-300' : 'text-red-300'
-              }`}>
-                {effect === 'gained' ? 'Financially Free!' : 'Not Free Yet'}
-              </span>
-            </div>
-          )}
-          <p className="text-xs text-slate-400">Required Corpus</p>
+        <div className="relative">
+          {effect && <SparklesBurst type={effect} visible={effectVisible} />}
+          <div className={`text-right rounded-xl px-4 py-2 border ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
+            <p className="text-xs text-slate-400">Required Corpus</p>
           <p className={`text-2xl font-extrabold leading-tight ${isAboveRequired ? 'text-green-400' : 'text-red-400'}`}>
             {formatCompact(requiredCorpus)}
           </p>
           <p className="text-xs text-slate-400">
             {isAboveRequired ? '✓ Enough to cover all expenses' : `Short by ${formatCompact(gap)}`}
-          </p>
+            </p>
+          </div>
         </div>
       </div>
 
