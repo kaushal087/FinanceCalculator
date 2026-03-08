@@ -14,9 +14,9 @@ export default function InfoTip({ text, wide = false }) {
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); setOpen((p) => !p); }}
-        className="ml-1.5 w-4 h-4 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white text-[10px] font-bold leading-none inline-flex items-center justify-center transition-colors flex-shrink-0"
+        className="ml-1.5 w-4 h-4 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-blue-300 text-[11px] font-bold leading-none inline-flex items-center justify-center transition-colors flex-shrink-0"
         aria-label="Info"
-      >?</button>
+      >ℹ</button>
       {open && (
         <>
           {/* Invisible full-screen backdrop — click anywhere to dismiss */}
