@@ -3,11 +3,12 @@ import { formatCompact, formatIndianNumber } from '../utils/format';
 import InfoTip from './InfoTip';
 
 const PRESETS = [
-  { label: 'Side Business', emoji: '💼', year: 3,  amount: 1000000  },
-  { label: 'Inheritance',   emoji: '🏛️', year: 5,  amount: 5000000  },
-  { label: 'Property Sale', emoji: '🏠', year: 8,  amount: 10000000 },
-  { label: 'Retirement PF', emoji: '🎯', year: 10, amount: 3000000  },
-  { label: 'Alimony',       emoji: '⚖️', year: 5,  amount: 1200000  },
+  { label: 'Side Business',        emoji: '💼', year: 3,  amount: 1000000  },
+  { label: 'Inheritance',          emoji: '🏛️', year: 5,  amount: 5000000  },
+  { label: 'Property Sale',        emoji: '🏠', year: 8,  amount: 10000000 },
+  { label: 'Retirement PF',        emoji: '🎯', year: 10, amount: 3000000  },
+  { label: 'Alimony',              emoji: '⚖️', year: 5,  amount: 1200000  },
+  { label: 'Term Insurance Claim', emoji: '🛡️', year: 5,  amount: 10000000 },
 ];
 
 const BigIncomePlanner = memo(function BigIncomePlanner({
