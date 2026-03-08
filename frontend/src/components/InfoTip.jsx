@@ -29,6 +29,14 @@ export default function InfoTip({ text, wide = false }) {
     return () => document.removeEventListener('click', handler, true);
   }, [open]);
 
+  // Close when user scrolls (tooltip is fixed-position, page moves under it)
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener('scroll', close, true);
+    return () => window.removeEventListener('scroll', close, true);
+  }, [open]);
+
   // Compute fixed position from button's screen coords
   useEffect(() => {
     if (!open || !btnRef.current) return;

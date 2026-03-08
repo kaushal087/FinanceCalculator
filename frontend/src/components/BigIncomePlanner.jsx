@@ -21,8 +21,8 @@ const BigIncomePlanner = memo(function BigIncomePlanner({
 
   return (
     <div className="card">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="section-title mb-0 flex items-center gap-2">
+      <div className="flex items-center gap-3 mb-3">
+        <h2 className="flex-1 min-w-0 section-title mb-0 flex items-center gap-2">
           <span className="text-green-400">💸</span> Big Income Planner
           <InfoTip text="Plan for large one-time future windfalls: inheritance, property sale, business exit, retirement corpus payout. Each windfall is added to your net worth in that year, bringing your financial freedom date closer." />
           {incomes.length > 0 && (
@@ -31,7 +31,7 @@ const BigIncomePlanner = memo(function BigIncomePlanner({
             </span>
           )}
         </h2>
-        <button onClick={onAdd} className="btn-primary text-xs">
+        <button onClick={onAdd} className="btn-primary text-xs shrink-0">
           + Add Income
         </button>
       </div>

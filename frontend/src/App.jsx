@@ -74,6 +74,14 @@ function FFMeaning() {
     return () => document.removeEventListener('click', handler, true);
   }, [open]);
 
+  // Close when user scrolls so fixed tooltip doesn't float over content
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener('scroll', close, true);
+    return () => window.removeEventListener('scroll', close, true);
+  }, [open]);
+
   // Position tooltip via fixed coords so sticky-header overflow never clips it
   useEffect(() => {
     if (!open || !btnRef.current) return;
