@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { encodeStateToURL } from '../utils/url';
 import { formatINR, formatCompact } from '../utils/format';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -123,17 +122,7 @@ function buildSummaryText(inputs, results) {
 }
 
 export default function ShareBar({ inputs, results }) {
-  const [copied, setCopied] = useState(false);
   const [summaryCopied, setSummaryCopied] = useState(false);
-
-  const handleCopyURL = () => {
-    const url = encodeStateToURL(inputs);
-    window.history.replaceState({}, '', url);
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
 
   const handleCopySummary = () => {
     const text = buildSummaryText(inputs, results);
@@ -145,14 +134,6 @@ export default function ShareBar({ inputs, results }) {
 
   return (
     <div className="hidden sm:flex items-center gap-3 flex-wrap">
-      <button
-        onClick={handleCopyURL}
-        className="btn-secondary flex items-center gap-1.5 text-xs"
-        title="Copy shareable URL with all your inputs"
-      >
-        <span>🔗</span>
-        {copied ? 'URL Copied!' : 'Share URL'}
-      </button>
       <button
         onClick={handleCopySummary}
         className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white font-medium px-4 py-2 rounded-lg text-xs transition-colors"
