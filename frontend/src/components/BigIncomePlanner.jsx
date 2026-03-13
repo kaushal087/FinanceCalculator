@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatCompact, formatIndianNumber } from '../utils/format';
 import InfoTip from './InfoTip';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const PRESETS = [
   { label: 'Side Business',        emoji: '💼', year: 3,  amount: 1000000  },
   { label: 'Inheritance',          emoji: '🏛️', year: 5,  amount: 5000000  },
@@ -89,14 +91,14 @@ export default BigIncomePlanner;
  */
 const BigIncomeRow = memo(function BigIncomeRow({ income, onUpdate, onRemove }) {
   const [localAmount, setLocalAmount] = useState(() => formatIndianNumber(income.amount));
-  const [localYear,   setLocalYear]   = useState(String(income.year));
+  const [localYear,   setLocalYear]   = useState(String(CURRENT_YEAR + income.year));
 
   useEffect(() => {
     setLocalAmount(formatIndianNumber(income.amount));
   }, [income.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setLocalYear(String(income.year));
+    setLocalYear(String(CURRENT_YEAR + income.year));
   }, [income.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── amount ────────────────────────────────────────────────────────────
@@ -124,16 +126,16 @@ const BigIncomeRow = memo(function BigIncomeRow({ income, onUpdate, onRemove }) 
     const raw = e.target.value;
     setLocalYear(raw);
     const num = parseInt(raw, 10);
-    if (raw !== '' && !isNaN(num) && num >= 0) {
-      onUpdate(income.id, 'year', num);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(income.id, 'year', num - CURRENT_YEAR);
     }
   }, [income.id, onUpdate]);
 
   const handleYearBlur = useCallback(() => {
     const num = parseInt(localYear, 10);
-    const val = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(50, Math.max(0, num));
-    setLocalYear(String(val));
-    onUpdate(income.id, 'year', val);
+    const offset = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(50, Math.max(0, num - CURRENT_YEAR));
+    setLocalYear(String(CURRENT_YEAR + offset));
+    onUpdate(income.id, 'year', offset);
   }, [income.id, localYear, onUpdate]);
 
   return (
@@ -150,10 +152,11 @@ const BigIncomeRow = memo(function BigIncomeRow({ income, onUpdate, onRemove }) 
         <input
           type="text"
           inputMode="numeric"
-          className="input-field w-16 bg-slate-700 text-center"
+          className="input-field w-20 bg-slate-700 text-center"
           value={localYear}
           onChange={handleYearChange}
           onBlur={handleYearBlur}
+          placeholder={String(CURRENT_YEAR + 1)}
         />
       </div>
       <div className="flex items-center gap-1 shrink-0">

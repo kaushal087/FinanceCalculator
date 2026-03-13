@@ -18,6 +18,8 @@ import {
   buildYearMap,
 } from '../utils/calc';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 // ─── Shared UI ───────────────────────────────────────────────────────────
 // Reads CSS custom properties set by the active theme so Recharts SVG props
 // (which can’t be styled via Tailwind classes) always match the current theme.
@@ -62,7 +64,7 @@ function DualTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null;
   return (
     <div ref={ref} className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[200px]">
-      <p className="font-bold text-slate-200 mb-2">Year {label}</p>
+      <p className="font-bold text-slate-200 mb-2">{CURRENT_YEAR + Number(label)}</p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color }} className="mb-0.5">
           {p.name}: {formatINR(p.value)}
@@ -276,14 +278,15 @@ export function CurrentNWChart({ inputs }) {
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={340}>
+      <ResponsiveContainer width="100%" height={680}>
         <ComposedChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-          <YAxis tickFormatter={formatCompact} tick={{ fill: chartTheme.tick, fontSize: 11 }} width={80} />
+          <YAxis tickFormatter={formatCompact} tick={{ fill: chartTheme.tick, fontSize: 13 }} width={80} />
           <XAxis
             dataKey="year"
-            tick={{ fill: chartTheme.tick, fontSize: 11 }}
-            label={{ value: 'Years from now', position: 'insideBottomRight', offset: -5, fill: chartTheme.label, fontSize: 11 }}
+            tick={{ fill: chartTheme.tick, fontSize: 13 }}
+            tickFormatter={(val) => String(CURRENT_YEAR + val)}
+            label={{ value: 'Year', position: 'insideBottomRight', offset: -5, fill: chartTheme.label, fontSize: 13 }}
           />
           <Tooltip content={<DualTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.legend, paddingTop: 8 }} />
@@ -295,8 +298,8 @@ export function CurrentNWChart({ inputs }) {
           {freedomYear != null && (
             <ReferenceLine
               x={freedomYear}
-              stroke="#fbbf24" strokeDasharray="4 2"
-              label={{ value: `🏁 Freedom Yr ${freedomYear}`, fill: '#fbbf24', fontSize: 10, position: 'insideTopLeft' }}
+              stroke="#f59e0b" strokeWidth={2.5} strokeDasharray="6 3"
+              label={{ value: `🏁 Freedom ${CURRENT_YEAR + freedomYear}`, fill: '#f59e0b', fontSize: 13, fontWeight: 700, position: 'insideTopLeft' }}
             />
           )}
 
@@ -305,11 +308,29 @@ export function CurrentNWChart({ inputs }) {
             stroke="#818cf8"
             strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
             isAnimationActive={false}
+            label={(props) => {
+              const { index, x, y, value } = props;
+              if (index !== data.length - 1) return null;
+              return (
+                <text x={x - 6} y={y - 8} fill="#818cf8" fontSize={11} fontWeight={600} textAnchor="end">
+                  {formatCompact(value)}
+                </text>
+              );
+            }}
           />
           <Line
             type="monotone" dataKey="Annual Expenses"
             stroke="#f87171" strokeWidth={2} dot={false} strokeDasharray="4 2"
             isAnimationActive={false}
+            label={(props) => {
+              const { index, x, y, value } = props;
+              if (index !== data.length - 1) return null;
+              return (
+                <text x={x - 6} y={y - 8} fill="#f87171" fontSize={11} fontWeight={600} textAnchor="end">
+                  {formatCompact(value)}
+                </text>
+              );
+            }}
           />
         </ComposedChart>
       </ResponsiveContainer>
@@ -319,7 +340,7 @@ export function CurrentNWChart({ inputs }) {
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted</span>
         {currentNW < 0 && <span className="text-slate-500">Net worth is negative today — income surplus will gradually bring it above zero</span>}
         {freedomYear != null
-          ? <span className="text-yellow-400">🏁 Returns cover expenses from year {freedomYear}</span>
+          ? <span className="text-yellow-400">🏁 Returns cover expenses from {CURRENT_YEAR + freedomYear}</span>
           : <span className="text-slate-500">Freedom not reached within {stopY}-yr horizon at current trajectory</span>
         }
       </div>
@@ -393,19 +414,19 @@ export function IncomeExpenseChart({ inputs }) {
             <InfoTip wide text={<>
               <p className="font-semibold text-white mb-1">What this chart shows</p>
               <p className="mb-1">This is a <span className="text-blue-300 font-medium">worst-case retirement model</span>: imagine you stop earning income today and live purely off a lump-sum corpus. How big does that corpus need to be to last exactly {stopY} years?</p>
-              <p className="mb-1">The <span className="text-blue-300 font-medium">Corpus Balance</span> line starts at the required amount and depletes year by year as expenses are withdrawn. It reaches ₹0 at year {stopY} by design.</p>
+              <p className="mb-1">The <span className="text-blue-300 font-medium">Corpus Balance</span> line starts at the required amount and depletes year by year as expenses are withdrawn. It reaches ₹0 at {CURRENT_YEAR + stopY} by design.</p>
               <p className="mb-1">The <span className="text-orange-300 font-medium">Annual Expenses</span> line rises over time due to inflation — showing why you need a bigger corpus than you might expect.</p>
               <p className="text-slate-400">One-off big expenses reduce the corpus faster; windfalls (like a property sale) slow the depletion. Both are reflected here.</p>
             </>} />
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Corpus needed if you earn no regular income — funds all expenses until year {stopY}.
+            Corpus needed if you earn no regular income — funds all expenses until {CURRENT_YEAR + stopY}.
           </p>
         </div>
         <div className="text-right bg-blue-950/50 border border-blue-700 rounded-xl px-4 py-2">
           <p className="text-xs text-slate-400">Required Corpus Today</p>
           <p className="text-3xl font-extrabold text-blue-400 leading-tight">{formatCompact(requiredCorpus)}</p>
-          <p className="text-xs text-slate-400">corpus → ₹0 at year {stopY} (expense-only)</p>
+          <p className="text-xs text-slate-400">corpus → ₹0 at {CURRENT_YEAR + stopY} (expense-only)</p>
         </div>
       </div>
 
@@ -424,13 +445,14 @@ export function IncomeExpenseChart({ inputs }) {
           {/* Single shared Y-axis (all values in ₹) */}
           <YAxis
             tickFormatter={formatCompact}
-            tick={{ fill: chartTheme.tick, fontSize: 11 }} width={80}
+            tick={{ fill: chartTheme.tick, fontSize: 13 }} width={80}
           />
           <XAxis
             dataKey="year"
-            tick={{ fill: chartTheme.tick, fontSize: 11 }}
-            label={{ value: 'Years from now', position: 'insideBottomRight',
-                     offset: -5, fill: chartTheme.label, fontSize: 11 }}
+            tick={{ fill: chartTheme.tick, fontSize: 13 }}
+            tickFormatter={(val) => String(CURRENT_YEAR + val)}
+            label={{ value: 'Year', position: 'insideBottomRight',
+                     offset: -5, fill: chartTheme.label, fontSize: 13 }}
           />
           <Tooltip content={<DualTooltip />} />
           <Legend wrapperStyle={{ fontSize: 12, color: chartTheme.legend, paddingTop: 8 }} />
@@ -442,7 +464,7 @@ export function IncomeExpenseChart({ inputs }) {
           <ReferenceLine
             x={stopY}
             stroke="#f87171" strokeDasharray="5 3"
-            label={{ value: `Yr ${stopY}: end`, fill: '#f87171',
+            label={{ value: `End ${CURRENT_YEAR + stopY}`, fill: '#f87171',
                      fontSize: 10, position: 'insideTopLeft' }}
           />
 
@@ -463,7 +485,7 @@ export function IncomeExpenseChart({ inputs }) {
       </ResponsiveContainer>
 
       <div className="flex flex-wrap gap-5 justify-center text-xs text-slate-400 pt-1 border-t border-slate-800">
-        <span><span className="text-blue-400 font-semibold">━━ Corpus Balance</span> — starts at expense-only corpus, depletes to ₹0 at year {stopY}</span>
+        <span><span className="text-blue-400 font-semibold">━━ Corpus Balance</span> — starts at expense-only corpus, depletes to ₹0 at {CURRENT_YEAR + stopY}</span>
         <span className="text-slate-600 italic">Income-independent — shows how much corpus you need to fund all expenses without any salary</span>
         <span><span className="text-red-400 font-semibold">╌╌ Annual Expenses</span> — inflation-adjusted (spikes at big-expense years)</span>
       </div>
@@ -504,7 +526,7 @@ function CompTooltip({ active, payload, label, lines }) {
 
   return (
     <div ref={ref} className="bg-slate-800 border border-slate-600 rounded-lg p-3 shadow-xl text-xs min-w-[290px]">
-      <p className="font-bold text-slate-200 mb-1">Year {label}</p>
+      <p className="font-bold text-slate-200 mb-1">{CURRENT_YEAR + Number(label)}</p>
       <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-wide">Ranked by freedom year ↑</p>
       {sorted.map((p, idx) => {
         const line = lineMap[p.name];
@@ -514,11 +536,11 @@ function CompTooltip({ active, payload, label, lines }) {
         let badge = null;
         if (fy !== null) {
           if (hoverYear > fy) {
-            badge = <span className="ml-1 text-green-400 font-semibold whitespace-nowrap">✓ yr {fy}</span>;
+            badge = <span className="ml-1 text-green-400 font-semibold whitespace-nowrap">✓ {CURRENT_YEAR + fy}</span>;
           } else if (hoverYear === fy) {
-            badge = <span className="ml-1 text-green-300 font-bold whitespace-nowrap">✓ free!</span>;
+            badge = <span className="ml-1 text-blue-400 font-bold whitespace-nowrap">✓ {CURRENT_YEAR + fy}</span>;
           } else {
-            badge = <span className="ml-1 text-slate-500 whitespace-nowrap">→ yr {fy}</span>;
+            badge = <span className="ml-1 text-slate-500 whitespace-nowrap">→ {CURRENT_YEAR + fy}</span>;
           }
         } else {
           badge = <span className="ml-1 text-red-500 whitespace-nowrap">✗ never</span>;
@@ -626,7 +648,7 @@ export function ComparativeNetWorthChart({ inputs }) {
             <p className="mb-1">You can't know exactly what returns or inflation will be. This chart plots <span className="text-slate-200 font-medium">9 possible futures</span> simultaneously using a 3×3 grid of assumptions.</p>
             <p className="mb-1"><span className="text-slate-200 font-medium">Return rates:</span> 10%, 11%, 12% (shown by <span className="text-red-300">red</span>, <span className="text-green-300">green</span>, <span className="text-blue-300">blue</span> colour families).</p>
             <p className="mb-1"><span className="text-slate-200 font-medium">Inflation rates:</span> 6%, 7%, 8% (shown by solid, dashed, dotted line styles within each colour).</p>
-            <p className="mb-1">All 9 lines start from your current net worth. Lines that dip below ₹0 mean the corpus runs out before year {stopY} under those conditions.</p>
+            <p className="mb-1">All 9 lines start from your current net worth. Lines that dip below ₹0 mean the corpus runs out before {CURRENT_YEAR + stopY} under those conditions.</p>
             <p className="text-slate-400">Use this to stress-test your plan — if even the pessimistic lines stay positive, you're in a very strong position.</p>
           </>} />
         </h3>
@@ -656,13 +678,14 @@ export function ComparativeNetWorthChart({ inputs }) {
           <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
           <YAxis
             tickFormatter={formatCompact}
-            tick={{ fill: chartTheme.tick, fontSize: 11 }} width={80}
+            tick={{ fill: chartTheme.tick, fontSize: 13 }} width={80}
           />
           <XAxis
             dataKey="year"
-            tick={{ fill: chartTheme.tick, fontSize: 11 }}
-            label={{ value: 'Years from now', position: 'insideBottomRight',
-                     offset: -5, fill: chartTheme.label, fontSize: 11 }}
+            tick={{ fill: chartTheme.tick, fontSize: 13 }}
+            tickFormatter={(val) => String(CURRENT_YEAR + val)}
+            label={{ value: 'Year', position: 'insideBottomRight',
+                     offset: -5, fill: chartTheme.label, fontSize: 13 }}
           />
           <Tooltip content={<CompTooltip lines={lines} />} />
           <Legend
@@ -670,7 +693,7 @@ export function ComparativeNetWorthChart({ inputs }) {
               const line = lines.find((l) => l.key === value);
               return line ? line.label : value;
             }}
-            wrapperStyle={{ fontSize: 11, color: chartTheme.legend, paddingTop: 8 }}
+            wrapperStyle={{ fontSize: 13, color: chartTheme.legend, paddingTop: 8 }}
           />
           <ReferenceLine y={0} stroke={chartTheme.ref0} strokeDasharray="2 2" />
 
@@ -705,7 +728,7 @@ export function ComparativeNetWorthChart({ inputs }) {
         <span>Higher return → higher net worth (same color family)</span>
         <span>Higher inflation → faster depletion (darker shade, dashed)</span>
         {freedomInfos.length > 0
-          ? <span className="text-yellow-400">🏁 Each dot on a line = that scenario's financial freedom year (returns cover expenses). Range: yr {Math.min(...freedomInfos.map(f => f.year))}–{Math.max(...freedomInfos.map(f => f.year))}</span>
+          ? <span className="text-yellow-400">🏁 Each dot on a line = that scenario's financial freedom year (returns cover expenses). Range: {CURRENT_YEAR + Math.min(...freedomInfos.map(f => f.year))}–{CURRENT_YEAR + Math.max(...freedomInfos.map(f => f.year))}</span>
           : <span>Freedom not reached within {stopY}-yr horizon across all 9 scenarios</span>
         }
       </div>

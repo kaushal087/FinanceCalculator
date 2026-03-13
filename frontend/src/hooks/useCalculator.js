@@ -82,6 +82,8 @@ const DEFAULT_STATE = {
   big_incomes: [],
   expense_resets: [],
   income_resets: [],
+  current_age: 30,
+  life_expectancy: 75,
   projection_years: 45,
   income_stop_year: 45,
 };
@@ -98,6 +100,13 @@ function getInitialState() {
   // Merge with DEFAULT_STATE so new fields (e.g. emis) are always present
   // even when loading state saved before they were introduced.
   const merged = persisted ? { ...DEFAULT_STATE, ...persisted } : DEFAULT_STATE;
+  // Migration: if old saved state lacks life_expectancy, derive it from income_stop_year.
+  if (persisted && !('life_expectancy' in persisted)) {
+    const age = Number(merged.current_age) || 30;
+    merged.life_expectancy = age + (Number(merged.income_stop_year) || 45);
+  }
+  // Keep income_stop_year in sync with age fields.
+  merged.income_stop_year = Math.max(1, Number(merged.life_expectancy) - Number(merged.current_age));
   if (window.location.search.length > 1) {
     return decodeURLToState(merged);
   }

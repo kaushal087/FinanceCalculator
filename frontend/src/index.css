@@ -26,10 +26,9 @@ html.dark {
   --t-text-faint:   #475569;   /* slate-600  — footer, subtle hints    */
 
   /* Recharts — injected via useChartTheme() hook in Charts.jsx */
-  --chart-grid:     #1e293b;
-  --chart-tick:     #94a3b8;
-  --chart-label:    #64748b;
-  --chart-legend:   #94a3b8;
+  --chart-grid:     #b0b0b0;
+  --chart-label:    #334155;
+  --chart-legend:   #0f1823;
   --chart-ref-0:    #334155;
   --chart-dot-str:  #0f172a;
 
@@ -62,10 +61,9 @@ html.light {
   --t-text-faint:   #6b7280;   /* gray-500 — footer, hints              */
 
   /* Recharts — darker ticks & labels for legibility on white bg */
-  --chart-grid:     #e5e7eb;
-  --chart-tick:     #374151;
-  --chart-label:    #6b7280;
-  --chart-legend:   #374151;
+  --chart-grid:     #505050;
+  --chart-label:    #d1d5db;
+  --chart-legend:   #e8e8e8;
   --chart-ref-0:    #d1d5db;
   --chart-dot-str:  #ffffff;
 

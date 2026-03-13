@@ -3,8 +3,12 @@ import { formatIndianNumber } from '../utils/format';
 import { findDuplicateYears } from '../utils/calc';
 import InfoTip from './InfoTip';
 
-const INFLATION_PRESETS = [4, 5, 6, 7, 8];
-const RETURN_RATE_PRESETS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const CURRENT_YEAR = new Date().getFullYear();
+
+// Presets at 0.5-step increments
+const INFLATION_PRESETS = Array.from({ length: 13 }, (_, i) => +((4 + i * 0.5).toFixed(1))); // 4–10%
+const RETURN_RATE_PRESETS = Array.from({ length: 19 }, (_, i) => +((6 + i * 0.5).toFixed(1))); // 6–15%
+const SALARY_GROWTH_PRESETS = Array.from({ length: 21 }, (_, i) => +((3 + i * 0.5).toFixed(1))); // 3–13%
 
 const EXPENSE_RESET_PRESETS = [
   { label: 'Move to smaller city', emoji: '🏙️', year: 5  },
@@ -127,15 +131,14 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
 
   return (
     <div className="flex items-center gap-2 bg-slate-800/60 border border-slate-700 hover:border-purple-700/50 rounded-lg px-3 py-2 transition-colors">
-      {/* Year */}
+      {/* Year — displayed as calendar year */}
       <div className="flex items-center gap-1 shrink-0">
-        <span className="text-slate-500 text-xs">Yr</span>
         <input
           type="number"
-          min={1} max={60}
-          className="w-12 bg-slate-700 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-purple-500"
-          value={reset.year}
-          onChange={(e) => onUpdate(reset.id, 'year', Number(e.target.value))}
+          min={CURRENT_YEAR + 1} max={CURRENT_YEAR + 60}
+          className="w-16 bg-slate-700 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-purple-500"
+          value={CURRENT_YEAR + reset.year}
+          onChange={(e) => onUpdate(reset.id, 'year', Math.max(1, Number(e.target.value) - CURRENT_YEAR))}
         />
       </div>
 
@@ -163,7 +166,7 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
       <input
         type="text"
         inputMode="decimal"
-        title={`% vs ${prevReset ? `yr-${prevReset.year} reset` : 'base'} inflation-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at yr ${reset.year}`}
+        title={`% vs ${prevReset ? `${CURRENT_YEAR + Number(prevReset.year)} reset` : 'base'} inflation-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at ${CURRENT_YEAR + reset.year}`}
         className={`w-16 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-center font-semibold focus:outline-none focus:border-purple-500 ${pctColor}`}
         value={displayPct}
         onChange={(e) => handlePctChange(e.target.value)}
@@ -237,20 +240,20 @@ const EmiRow = memo(function EmiRow({ emi, onUpdate, onRemove }) {
       <span className="text-slate-500 text-[10px] shrink-0 font-medium">Yr</span>
       <input
         type="number"
-        min={0}
-        title="Start year (0 = today)"
-        className="w-12 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
-        value={emi.from_year}
-        onChange={(e) => onUpdate(emi.id, 'from_year', Math.max(0, Number(e.target.value)))}
+        min={CURRENT_YEAR}
+        title="Year loan starts"
+        className="w-16 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
+        value={CURRENT_YEAR + emi.from_year}
+        onChange={(e) => onUpdate(emi.id, 'from_year', Math.max(0, Number(e.target.value) - CURRENT_YEAR))}
       />
       <span className="text-slate-600 text-xs shrink-0">–</span>
       <input
         type="number"
-        min={0}
-        title="End year (inclusive)"
-        className="w-12 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
-        value={emi.to_year}
-        onChange={(e) => onUpdate(emi.id, 'to_year', Math.max(0, Number(e.target.value)))}
+        min={CURRENT_YEAR}
+        title="Year loan ends (inclusive)"
+        className="w-16 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
+        value={CURRENT_YEAR + emi.to_year}
+        onChange={(e) => onUpdate(emi.id, 'to_year', Math.max(0, Number(e.target.value) - CURRENT_YEAR))}
       />
       <button
         onClick={() => onRemove(emi.id)}
@@ -607,7 +610,7 @@ export default function InputPanel({
         <label className="label">Yearly Salary / Income Growth Rate
           <InfoTip text="How much your income goes up each year. 8–10% is typical for a salaried professional in India. Choose % for a percentage raise (e.g. 8% = your income multiplies by 1.08 each year) or ₹ for a fixed annual raise amount." />
         </label>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <select
             className="select-field w-36 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
             value={inputs.income_growth_type}
@@ -616,10 +619,24 @@ export default function InputPanel({
             <option value="percentage">% per year</option>
             <option value="absolute">₹ per year</option>
           </select>
+          {inputs.income_growth_type === 'percentage' && (
+            <select
+              className="select-field bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100"
+              value={SALARY_GROWTH_PRESETS.includes(Number(inputs.income_growth_value)) ? inputs.income_growth_value : 'custom'}
+              onChange={(e) => {
+                if (e.target.value !== 'custom') updateInput('income_growth_value', Number(e.target.value));
+              }}
+            >
+              {SALARY_GROWTH_PRESETS.map((v) => (
+                <option key={v} value={v}>{v}%</option>
+              ))}
+              <option value="custom">Custom</option>
+            </select>
+          )}
           <input
             type={inputs.income_growth_type === 'absolute' ? 'text' : 'number'}
             inputMode="numeric"
-            className="input-field"
+            className="input-field w-24"
             value={inputs.income_growth_type === 'absolute' ? amtVal('income_growth_value') : numVal('income_growth_value')}
             onChange={(e) => inputs.income_growth_type === 'absolute'
               ? amtChange('income_growth_value', e.target.value)
@@ -630,6 +647,7 @@ export default function InputPanel({
             step={inputs.income_growth_type === 'percentage' ? 0.5 : undefined}
             placeholder={inputs.income_growth_type === 'percentage' ? '8' : '50,000'}
           />
+          {inputs.income_growth_type === 'percentage' && <span className="text-slate-400 text-sm self-center">%</span>}
         </div>
         <p className="text-xs text-slate-500 mt-1">
           {inputs.income_growth_type === 'percentage'
@@ -707,29 +725,71 @@ export default function InputPanel({
       <div className="border-t border-slate-700 pt-4">
         <p className="text-xs text-slate-500 uppercase tracking-wide mb-3 font-semibold">Life Horizon</p>
 
-        {/* Years to live */}
-        <div>
-          <label className="label flex items-center justify-between">
-            <span>Years You Will Live From Now
-              <InfoTip text="How many more years should your money last? The corpus is sized so your net worth reaches exactly ₹0 at this year. Planning for 40+ years is wise — medical advances mean longer retirements. Longer horizon = bigger corpus needed." />
-            </span>
-            <span className="text-blue-400 font-bold text-xl">{inputs.income_stop_year}</span>
-          </label>
-          <input
-            type="range"
-            className="w-full accent-blue-500 mt-1"
-            value={inputs.income_stop_year}
-            onChange={(e) => updateInput('income_stop_year', Number(e.target.value))}
-            min={5}
-            max={60}
-            step={1}
-          />
-          <div className="flex justify-between text-xs text-slate-500 mt-1">
-            <span>5 yrs</span>
-            <span className="text-center">Corpus is calculated so net worth → ₹0 exactly at this year</span>
-            <span>60 yrs</span>
+        <div className="grid grid-cols-2 gap-3">
+          {/* Current Age */}
+          <div>
+            <label className="label">Current Age
+              <InfoTip text="Your current age. Used with life expectancy to calculate how many years your corpus needs to last." />
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="input-field text-center"
+              value={'current_age' in raw ? raw['current_age'] : inputs.current_age}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/[^0-9]/g, '');
+                setRaw((prev) => ({ ...prev, current_age: digits }));
+                if (digits !== '') {
+                  const age = Math.max(1, Math.min(100, Number(digits)));
+                  updateInput('current_age', age);
+                  updateInput('income_stop_year', Math.max(1, Number(inputs.life_expectancy) - age));
+                }
+              }}
+              onBlur={() => {
+                const digits = String(raw['current_age'] ?? '').replace(/[^0-9]/g, '');
+                const age = digits === '' ? inputs.current_age : Math.max(1, Math.min(100, Number(digits)));
+                updateInput('current_age', age);
+                updateInput('income_stop_year', Math.max(1, Number(inputs.life_expectancy) - age));
+                setRaw((prev) => { const next = { ...prev }; delete next['current_age']; return next; });
+              }}
+              placeholder="30"
+            />
+          </div>
+
+          {/* Life Expectancy */}
+          <div>
+            <label className="label">Life Expectancy
+              <InfoTip text="The age you plan your finances until. The corpus is sized so your net worth reaches exactly ₹0 at this age. Planning for 80–90+ is wise — medical advances mean longer retirements." />
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="input-field text-center"
+              value={'life_expectancy' in raw ? raw['life_expectancy'] : inputs.life_expectancy}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/[^0-9]/g, '');
+                setRaw((prev) => ({ ...prev, life_expectancy: digits }));
+                if (digits !== '') {
+                  const le = Math.max(Number(inputs.current_age) + 1, Math.min(120, Number(digits)));
+                  updateInput('life_expectancy', le);
+                  updateInput('income_stop_year', Math.max(1, le - Number(inputs.current_age)));
+                }
+              }}
+              onBlur={() => {
+                const digits = String(raw['life_expectancy'] ?? '').replace(/[^0-9]/g, '');
+                const le = digits === '' ? inputs.life_expectancy : Math.max(Number(inputs.current_age) + 1, Math.min(120, Number(digits)));
+                updateInput('life_expectancy', le);
+                updateInput('income_stop_year', Math.max(1, le - Number(inputs.current_age)));
+                setRaw((prev) => { const next = { ...prev }; delete next['life_expectancy']; return next; });
+              }}
+              placeholder="75"
+            />
           </div>
         </div>
+        <p className="text-xs text-slate-500 mt-2">
+          Planning horizon: <span className="text-blue-400 font-semibold">{inputs.income_stop_year} years</span>
+          {' '}(age {inputs.current_age} → {inputs.life_expectancy})
+        </p>
       </div>
     </div>
   );
@@ -834,17 +894,16 @@ const IncomeResetRow = memo(function IncomeResetRow({
 
   return (
     <div className={`flex items-center gap-2 rounded-lg px-3 py-2 transition-colors border ${isDuplicateYear ? 'bg-red-900/20 border-red-700 hover:border-red-500' : 'bg-slate-800/60 border-slate-700 hover:border-teal-700/50'}`}>
-      {/* Year */}
+      {/* Year — displayed as calendar year */}
       <div className="flex items-center gap-1 shrink-0">
-        <span className="text-slate-500 text-xs">Yr</span>
         <input
           type="number"
-          min={1} max={60}
-          className={`w-12 bg-slate-700 border rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none ${
+          min={CURRENT_YEAR + 1} max={CURRENT_YEAR + 60}
+          className={`w-16 bg-slate-700 border rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none ${
             isDuplicateYear ? 'border-red-600 focus:border-red-400' : 'border-slate-600 focus:border-teal-500'
           }`}
-          value={reset.year}
-          onChange={(e) => onUpdate(reset.id, 'year', Number(e.target.value))}
+          value={CURRENT_YEAR + reset.year}
+          onChange={(e) => onUpdate(reset.id, 'year', Math.max(1, Number(e.target.value) - CURRENT_YEAR))}
         />
       </div>
 
@@ -872,7 +931,7 @@ const IncomeResetRow = memo(function IncomeResetRow({
       <input
         type="text"
         inputMode="decimal"
-        title={`% vs ${prevReset ? `yr-${prevReset.year} reset` : 'base'} growth-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at yr ${reset.year}`}
+        title={`% vs ${prevReset ? `${CURRENT_YEAR + Number(prevReset.year)} reset` : 'base'} growth-projected ₹${Math.round(projected).toLocaleString('en-IN')}/mo at ${CURRENT_YEAR + reset.year}`}
         className={`w-16 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-center font-semibold focus:outline-none focus:border-teal-500 ${pctColor}`}
         value={displayPct}
         onChange={(e) => handlePctChange(e.target.value)}

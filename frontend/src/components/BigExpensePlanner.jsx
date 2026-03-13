@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, memo } from 'react';
 import { formatCompact, formatIndianNumber } from '../utils/format';
 import InfoTip from './InfoTip';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const PRESETS = [
   { label: 'Wedding',       emoji: '💍', year: 5,  amount: 3000000 },
   { label: "Child's Edu",   emoji: '🎓', year: 10, amount: 5000000 },
@@ -94,7 +96,7 @@ export default BigExpensePlanner;
  */
 const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove }) {
   const [localAmount, setLocalAmount] = useState(() => formatIndianNumber(expense.amount));
-  const [localYear,   setLocalYear]   = useState(String(expense.year));
+  const [localYear,   setLocalYear]   = useState(String(CURRENT_YEAR + expense.year));
 
   // Sync local state if the row is swapped out (e.g. expense removed then re-added)
   useEffect(() => {
@@ -102,7 +104,7 @@ const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove 
   }, [expense.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setLocalYear(String(expense.year));
+    setLocalYear(String(CURRENT_YEAR + expense.year));
   }, [expense.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── amount ────────────────────────────────────────────────────────────
@@ -130,16 +132,16 @@ const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove 
     const raw = e.target.value;
     setLocalYear(raw);
     const num = parseInt(raw, 10);
-    if (raw !== '' && !isNaN(num) && num >= 0) {
-      onUpdate(expense.id, 'year', num);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(expense.id, 'year', num - CURRENT_YEAR);
     }
   }, [expense.id, onUpdate]);
 
   const handleYearBlur = useCallback(() => {
     const num = parseInt(localYear, 10);
-    const val = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(50, Math.max(0, num));
-    setLocalYear(String(val));
-    onUpdate(expense.id, 'year', val);
+    const offset = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(50, Math.max(0, num - CURRENT_YEAR));
+    setLocalYear(String(CURRENT_YEAR + offset));
+    onUpdate(expense.id, 'year', offset);
   }, [expense.id, localYear, onUpdate]);
 
   return (
@@ -156,10 +158,11 @@ const BigExpenseRow = memo(function BigExpenseRow({ expense, onUpdate, onRemove 
         <input
           type="text"
           inputMode="numeric"
-          className="input-field w-16 bg-slate-700 text-center"
+          className="input-field w-20 bg-slate-700 text-center"
           value={localYear}
           onChange={handleYearChange}
           onBlur={handleYearBlur}
+          placeholder={String(CURRENT_YEAR + 1)}
         />
       </div>
       <div className="flex items-center gap-1 shrink-0">
