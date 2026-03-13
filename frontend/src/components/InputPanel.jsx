@@ -50,6 +50,27 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
   const [focusedField, setFocusedField] = useState(null); // 'amt' | 'pct' | null
   const [rawAmt, setRawAmt] = useState('');
   const [rawPct, setRawPct] = useState('');
+  const [localYear, setLocalYear] = useState(() => String(CURRENT_YEAR + reset.year));
+
+  useEffect(() => {
+    setLocalYear(String(CURRENT_YEAR + reset.year));
+  }, [reset.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleYearChange = (e) => {
+    const raw = e.target.value;
+    setLocalYear(raw);
+    const num = parseInt(raw, 10);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(reset.id, 'year', Math.max(1, num - CURRENT_YEAR));
+    }
+  };
+
+  const handleYearBlur = () => {
+    const num = parseInt(localYear, 10);
+    const offset = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(60, Math.max(1, num - CURRENT_YEAR));
+    setLocalYear(String(CURRENT_YEAR + offset));
+    onUpdate(reset.id, 'year', offset);
+  };
 
   // Find the previous reset (latest reset with year < this reset's year)
   const inf = Number(inflation) || 0;
@@ -134,11 +155,13 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
       {/* Year — displayed as calendar year */}
       <div className="flex items-center gap-1 shrink-0">
         <input
-          type="number"
-          min={CURRENT_YEAR + 1} max={CURRENT_YEAR + 60}
+          type="text"
+          inputMode="numeric"
           className="w-16 bg-slate-700 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-purple-500"
-          value={CURRENT_YEAR + reset.year}
-          onChange={(e) => onUpdate(reset.id, 'year', Math.max(1, Number(e.target.value) - CURRENT_YEAR))}
+          value={localYear}
+          onChange={handleYearChange}
+          onBlur={handleYearBlur}
+          placeholder={String(CURRENT_YEAR + 1)}
         />
       </div>
 
@@ -858,6 +881,27 @@ const IncomeResetRow = memo(function IncomeResetRow({
   const [focusedField, setFocusedField] = useState(null); // 'amt' | 'pct' | null
   const [rawAmt, setRawAmt] = useState('');
   const [rawPct, setRawPct] = useState('');
+  const [localYear, setLocalYear] = useState(() => String(CURRENT_YEAR + reset.year));
+
+  useEffect(() => {
+    setLocalYear(String(CURRENT_YEAR + reset.year));
+  }, [reset.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleYearChange = (e) => {
+    const raw = e.target.value;
+    setLocalYear(raw);
+    const num = parseInt(raw, 10);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(reset.id, 'year', Math.max(1, num - CURRENT_YEAR));
+    }
+  };
+
+  const handleYearBlur = () => {
+    const num = parseInt(localYear, 10);
+    const offset = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(60, Math.max(1, num - CURRENT_YEAR));
+    setLocalYear(String(CURRENT_YEAR + offset));
+    onUpdate(reset.id, 'year', offset);
+  };
 
   // Find the previous reset (latest reset with year < this reset's year)
   const thisYear = Number(reset.year);
@@ -943,13 +987,15 @@ const IncomeResetRow = memo(function IncomeResetRow({
       {/* Year — displayed as calendar year */}
       <div className="flex items-center gap-1 shrink-0">
         <input
-          type="number"
-          min={CURRENT_YEAR + 1} max={CURRENT_YEAR + 60}
+          type="text"
+          inputMode="numeric"
           className={`w-16 bg-slate-700 border rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none ${
             isDuplicateYear ? 'border-red-600 focus:border-red-400' : 'border-slate-600 focus:border-teal-500'
           }`}
-          value={CURRENT_YEAR + reset.year}
-          onChange={(e) => onUpdate(reset.id, 'year', Math.max(1, Number(e.target.value) - CURRENT_YEAR))}
+          value={localYear}
+          onChange={handleYearChange}
+          onBlur={handleYearBlur}
+          placeholder={String(CURRENT_YEAR + 1)}
         />
       </div>
 
