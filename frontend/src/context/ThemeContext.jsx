@@ -4,7 +4,7 @@ const ThemeContext = createContext({ theme: 'dark', toggleTheme: () => {} });
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(
-    () => localStorage.getItem('ff-theme') || 'dark',
+    () => localStorage.getItem('ff-theme') || 'light',
   );
 
   useEffect(() => {

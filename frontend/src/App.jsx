@@ -66,27 +66,32 @@ function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   return (
-    <button
-      onClick={toggleTheme}
-      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      aria-label="Toggle colour theme"
-      className="relative inline-flex items-center w-12 h-6 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400"
-      style={{
-        backgroundColor: isDark ? '#6b7280' : '#9ca3af',
-        borderColor:     isDark ? '#4b5563' : '#6b7280',
-      }}
-    >
-      {/* sliding thumb */}
-      <span
-        className="absolute flex items-center justify-center w-5 h-5 rounded-full shadow-sm text-[11px] transition-transform"
+    <label className="inline-flex items-center gap-1.5 cursor-pointer select-none" title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+      <span className="text-xs text-slate-400 font-medium">Theme</span>
+      {/* toggle track */}
+      <button
+        role="switch"
+        aria-checked={isDark}
+        onClick={toggleTheme}
+        aria-label="Toggle colour theme"
+        className="relative inline-flex items-center w-12 h-6 rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400"
         style={{
-          transform: isDark ? 'translateX(2px)' : 'translateX(26px)',
-          backgroundColor: isDark ? '#1e293b' : '#ffffff',
+          backgroundColor: isDark ? '#334155' : '#d1d5db',
+          borderColor:     isDark ? '#475569' : '#9ca3af',
         }}
       >
-        {isDark ? '🌙' : '☀️'}
-      </span>
-    </button>
+        {/* sliding thumb */}
+        <span
+          className="absolute flex items-center justify-center w-5 h-5 rounded-full shadow-sm text-[11px] transition-transform"
+          style={{
+            transform: isDark ? 'translateX(26px)' : 'translateX(2px)',
+            backgroundColor: isDark ? '#1e293b' : '#ffffff',
+          }}
+        >
+          {isDark ? '🌙' : '☀️'}
+        </span>
+      </button>
+    </label>
   );
 }
 
