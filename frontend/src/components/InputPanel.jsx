@@ -195,11 +195,53 @@ const ExpenseResetRow = memo(function ExpenseResetRow({
 
 // ─── EMI Row ─────────────────────────────────────────────────────────────
 const EmiRow = memo(function EmiRow({ emi, onUpdate, onRemove }) {
-  const [localAmt, setLocalAmt] = useState(() => formatIndianNumber(emi.amount));
+  const [localAmt,      setLocalAmt]      = useState(() => formatIndianNumber(emi.amount));
+  const [localFromYear, setLocalFromYear] = useState(() => String(CURRENT_YEAR + emi.from_year));
+  const [localToYear,   setLocalToYear]   = useState(() => String(CURRENT_YEAR + emi.to_year));
 
   useEffect(() => {
     setLocalAmt(formatIndianNumber(emi.amount));
   }, [emi.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setLocalFromYear(String(CURRENT_YEAR + emi.from_year));
+  }, [emi.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setLocalToYear(String(CURRENT_YEAR + emi.to_year));
+  }, [emi.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleFromYearChange = (e) => {
+    const raw = e.target.value;
+    setLocalFromYear(raw);
+    const num = parseInt(raw, 10);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(emi.id, 'from_year', num - CURRENT_YEAR);
+    }
+  };
+
+  const handleFromYearBlur = () => {
+    const num = parseInt(localFromYear, 10);
+    const offset = isNaN(num) || localFromYear.trim() === '' ? 0 : Math.min(50, Math.max(0, num - CURRENT_YEAR));
+    setLocalFromYear(String(CURRENT_YEAR + offset));
+    onUpdate(emi.id, 'from_year', offset);
+  };
+
+  const handleToYearChange = (e) => {
+    const raw = e.target.value;
+    setLocalToYear(raw);
+    const num = parseInt(raw, 10);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(emi.id, 'to_year', num - CURRENT_YEAR);
+    }
+  };
+
+  const handleToYearBlur = () => {
+    const num = parseInt(localToYear, 10);
+    const offset = isNaN(num) || localToYear.trim() === '' ? 1 : Math.min(50, Math.max(0, num - CURRENT_YEAR));
+    setLocalToYear(String(CURRENT_YEAR + offset));
+    onUpdate(emi.id, 'to_year', offset);
+  };
 
   const handleAmtChange = (v) => {
     const digits = v.replace(/[^0-9]/g, '');
@@ -239,21 +281,25 @@ const EmiRow = memo(function EmiRow({ emi, onUpdate, onRemove }) {
       {/* Year range */}
       <span className="text-slate-500 text-[10px] shrink-0 font-medium">Yr</span>
       <input
-        type="number"
-        min={CURRENT_YEAR}
+        type="text"
+        inputMode="numeric"
         title="Year loan starts"
         className="w-16 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
-        value={CURRENT_YEAR + emi.from_year}
-        onChange={(e) => onUpdate(emi.id, 'from_year', Math.max(0, Number(e.target.value) - CURRENT_YEAR))}
+        value={localFromYear}
+        onChange={handleFromYearChange}
+        onBlur={handleFromYearBlur}
+        placeholder={String(CURRENT_YEAR)}
       />
       <span className="text-slate-600 text-xs shrink-0">–</span>
       <input
-        type="number"
-        min={CURRENT_YEAR}
+        type="text"
+        inputMode="numeric"
         title="Year loan ends (inclusive)"
         className="w-16 bg-slate-700 border border-slate-600 rounded px-1 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-orange-500"
-        value={CURRENT_YEAR + emi.to_year}
-        onChange={(e) => onUpdate(emi.id, 'to_year', Math.max(0, Number(e.target.value) - CURRENT_YEAR))}
+        value={localToYear}
+        onChange={handleToYearChange}
+        onBlur={handleToYearBlur}
+        placeholder={String(CURRENT_YEAR + 1)}
       />
       <button
         onClick={() => onRemove(emi.id)}
