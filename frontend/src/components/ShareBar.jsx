@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatINR, formatCompact } from '../utils/format';
+import { simulateNetWorth } from '../utils/calc';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -124,6 +125,34 @@ function buildSummaryText(inputs, results) {
 export default function ShareBar({ inputs, results }) {
   const [summaryCopied, setSummaryCopied] = useState(false);
 
+  const handleDownloadCSV = () => {
+    const returnRate = Number(inputs.return_rate ?? 12);
+    const currentAge = Number(inputs.current_age ?? 0);
+    const rows = simulateNetWorth(inputs, returnRate);
+
+    const headers = ['Year', 'Age', 'Net Worth (₹)', 'Annual Income (₹)', 'Annual Expense (₹)', 'Annual Surplus/Deficit (₹)'];
+    const csvRows = rows.map((r) => [
+      CURRENT_YEAR + r.year,
+      currentAge ? currentAge + r.year : '',
+      r.nw,
+      r.income,
+      r.expense,
+      r.income - r.expense,
+    ]);
+
+    const csvContent = [headers, ...csvRows]
+      .map((row) => row.map((cell) => `"${cell}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `networth-projection-${CURRENT_YEAR}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleCopySummary = () => {
     const text = buildSummaryText(inputs, results);
     navigator.clipboard.writeText(text).then(() => {
@@ -134,6 +163,14 @@ export default function ShareBar({ inputs, results }) {
 
   return (
     <div className="hidden sm:flex items-center gap-3 flex-wrap">
+      <button
+        onClick={handleDownloadCSV}
+        className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white font-medium px-4 py-2 rounded-lg text-xs transition-colors"
+        title="Download net worth projection as CSV"
+      >
+        <span>⬇️</span>
+        Download CSV
+      </button>
       <button
         onClick={handleCopySummary}
         className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white font-medium px-4 py-2 rounded-lg text-xs transition-colors"
