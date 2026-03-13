@@ -267,7 +267,7 @@ export function CurrentNWChart({ inputs }) {
         <div className="relative">
           {effect && <SparklesBurst type={effect} visible={effectVisible} />}
           <div className={`text-right rounded-xl px-4 py-2 border w-44 ${isAboveRequired ? 'bg-green-950/50 border-green-700' : 'bg-red-950/50 border-red-800'}`}>
-            <p className="text-xs text-slate-400">Required Corpus</p>
+            <p className="text-xs text-slate-400">FIRE Corpus Needed</p>
             <p className={`text-2xl font-extrabold leading-tight ${isAboveRequired ? 'text-green-400' : 'text-red-400'}`}>
               {formatCompact(requiredCorpus)}
             </p>
@@ -307,7 +307,7 @@ export function CurrentNWChart({ inputs }) {
             type="monotone" dataKey="Net Worth"
             stroke="#818cf8"
             strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
-            isAnimationActive={false}
+            isAnimationActive={true} animationDuration={500} animationEasing="ease-out"
             label={(props) => {
               const { index, x, y, value } = props;
               if (index !== data.length - 1) return null;
@@ -321,7 +321,7 @@ export function CurrentNWChart({ inputs }) {
           <Line
             type="monotone" dataKey="Annual Expenses"
             stroke="#f87171" strokeWidth={2} dot={false} strokeDasharray="4 2"
-            isAnimationActive={false}
+            isAnimationActive={true} animationDuration={500} animationEasing="ease-out"
             label={(props) => {
               const { index, x, y, value } = props;
               if (index !== data.length - 1) return null;
@@ -424,7 +424,7 @@ export function IncomeExpenseChart({ inputs }) {
           </p>
         </div>
         <div className="text-right bg-blue-950/50 border border-blue-700 rounded-xl px-4 py-2">
-          <p className="text-xs text-slate-400">Required Corpus Today</p>
+          <p className="text-xs text-slate-400">FIRE Corpus Needed</p>
           <p className="text-3xl font-extrabold text-blue-400 leading-tight">{formatCompact(requiredCorpus)}</p>
           <p className="text-xs text-slate-400">corpus → ₹0 at {CURRENT_YEAR + stopY} (expense-only)</p>
         </div>
@@ -473,13 +473,13 @@ export function IncomeExpenseChart({ inputs }) {
             type="monotone" dataKey="Corpus Balance"
             stroke="#60a5fa" fill="url(#nwGrad)"
             strokeWidth={2.5} dot={false} activeDot={{ r: 4 }}
-            isAnimationActive={false}
+            isAnimationActive={true} animationDuration={500} animationEasing="ease-out"
           />
           {/* Annual Expenses */}
           <Line
             type="monotone" dataKey="Annual Expenses"
             stroke="#f87171" strokeWidth={2} dot={false} strokeDasharray="4 2"
-            isAnimationActive={false}
+            isAnimationActive={true} animationDuration={500} animationEasing="ease-out"
           />
         </ComposedChart>
       </ResponsiveContainer>
@@ -706,7 +706,7 @@ export function ComparativeNetWorthChart({ inputs }) {
               stroke={color}
               strokeWidth={1.8}
               strokeDasharray={dash}
-              isAnimationActive={false}
+              isAnimationActive={true} animationDuration={400} animationEasing="ease-out"
               dot={(props) => {
                 const { cx, cy, payload } = props;
                 if (freedomYear == null || payload.year !== freedomYear) return null;
