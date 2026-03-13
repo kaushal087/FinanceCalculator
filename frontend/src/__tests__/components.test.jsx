@@ -315,18 +315,10 @@ describe('ShareBar', () => {
     window.history.replaceState = vi.fn();
   });
 
-  it('renders share and copy summary buttons', () => {
+  it('renders download csv and copy summary buttons', () => {
     render(<ShareBar inputs={MOCK_INPUTS} results={MOCK_RESULTS} />);
-    expect(screen.getByText(/Share URL/i)).toBeInTheDocument();
+    expect(screen.getByText(/Download CSV/i)).toBeInTheDocument();
     expect(screen.getByText(/Copy Summary/i)).toBeInTheDocument();
-  });
-
-  it('copies URL on Share click', async () => {
-    render(<ShareBar inputs={MOCK_INPUTS} results={MOCK_RESULTS} />);
-    fireEvent.click(screen.getByText(/Share URL/i));
-    await waitFor(() => {
-      expect(navigator.clipboard.writeText).toHaveBeenCalled();
-    });
   });
 
   it('copies summary on Copy Summary button click', async () => {
