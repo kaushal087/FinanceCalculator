@@ -1,0 +1,36 @@
+{
+  "name": "Financial Freedom Calculator",
+  "short_name": "FIRE Calc",
+  "description": "Plan your financial independence. Project your FIRE date, model big expenses and income events, visualise net worth growth over time.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#818cf8",
+  "orientation": "portrait-primary",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/og-image.png",
+      "type": "image/png",
+      "sizes": "1200x630"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "type": "image/png",
+      "sizes": "1200x630",
+      "label": "Financial Freedom Calculator – Net Worth Growth Chart"
+    }
+  ],
+  "prefer_related_applications": false
+}

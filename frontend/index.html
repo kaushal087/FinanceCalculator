@@ -3,17 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)"  content="#0f172a" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8fafc" />
 
     <!-- Primary SEO -->
     <title>Financial Freedom Calculator – Plan FIRE, SWP &amp; Net Worth Growth</title>
     <meta name="description" content="Free online financial freedom calculator. Project your FIRE date, plan SWP withdrawals, model big expenses and income events, and visualise net worth growth over time. All calculations run in your browser – no data shared." />
-    <meta name="keywords" content="financial freedom calculator, FIRE calculator, SWP calculator, net worth calculator, retirement calculator, financial independence, early retirement India, wealth planner, investment calculator" />
+    <meta name="keywords" content="financial freedom calculator, FIRE calculator, SWP calculator, net worth calculator, retirement calculator, financial independence, early retirement India, wealth planner, investment calculator, FIRE India, financial independence retire early, corpus calculator, retirement corpus India, SWR calculator, safe withdrawal rate" />
     <meta name="author" content="Financial Freedom Calculator" />
-    <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="Financial Freedom Calculator" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="bingbot" content="index, follow" />
+    <meta name="rating" content="general" />
+    <meta name="language" content="English" />
+    <meta name="revisit-after" content="14 days" />
+    <meta name="geo.region" content="IN" />
+    <meta name="geo.placename" content="India" />
     <link rel="canonical" href="https://proud-pond-050920900.1.azurestaticapps.net/" />
 
-    <!-- Favicon -->
+    <!-- Web App Manifest (PWA) -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Favicon + Touch Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta name="msapplication-TileColor" content="#818cf8" />
+    <meta name="msapplication-config" content="none" />
+
+    <!-- Apple / Mobile Web App -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FIRE Calc" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- Performance: preconnect to third-party origins -->
+    <link rel="preconnect" href="https://www.googletagmanager.com" />
+    <link rel="preconnect" href="https://www.google-analytics.com" />
+    <link rel="preconnect" href="https://www.clarity.ms" />
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+    <link rel="dns-prefetch" href="https://www.google-analytics.com" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -23,8 +53,10 @@
     <meta property="og:image" content="https://proud-pond-050920900.1.azurestaticapps.net/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Financial Freedom Calculator – net worth growth chart and FIRE date projection" />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:site_name" content="Financial Freedom Calculator" />
+    <meta property="og:updated_time" content="2026-03-13T00:00:00+05:30" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -32,6 +64,7 @@
     <meta name="twitter:title" content="Financial Freedom Calculator – Plan FIRE, SWP &amp; Net Worth Growth" />
     <meta name="twitter:description" content="Project your FIRE date, plan SWP withdrawals, model big expenses and income events, and visualise net worth growth. Free &amp; private." />
     <meta name="twitter:image" content="https://proud-pond-050920900.1.azurestaticapps.net/og-image.png" />
+    <meta name="twitter:image:alt" content="Financial Freedom Calculator – net worth growth chart" />
 
     <!-- Structured Data: WebApplication -->
     <script type="application/ld+json">
@@ -39,11 +72,15 @@
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "Financial Freedom Calculator",
+      "alternateName": ["FIRE Calculator India", "Financial Independence Calculator"],
       "url": "https://proud-pond-050920900.1.azurestaticapps.net/",
       "description": "Free online calculator to project your FIRE date, plan SWP withdrawals, model big expenses and income events, and visualise net worth growth over time.",
       "applicationCategory": "FinanceApplication",
       "operatingSystem": "Any",
       "browserRequirements": "Requires JavaScript",
+      "inLanguage": "en-IN",
+      "dateModified": "2026-03-13",
+      "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -55,7 +92,76 @@
         "Net worth growth visualisation",
         "Big expense modelling",
         "Big income event planning",
+        "9-scenario comparative net worth chart",
+        "EMI planning and modelling",
+        "Inflation-adjusted expense forecasting",
         "Browser-based private calculations"
+      ],
+      "audience": {
+        "@type": "Audience",
+        "audienceType": "Individuals planning financial independence in India"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://proud-pond-050920900.1.azurestaticapps.net/"
+      }
+    }
+    </script>
+
+    <!-- Structured Data: FAQPage -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is FIRE and how does this calculator help?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "FIRE stands for Financial Independence, Retire Early. This calculator estimates the corpus you need so that investment returns cover all your expenses indefinitely, projecting your FIRE year based on current savings rate, net worth, income, and expenses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much corpus do I need to retire early in India?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The required corpus depends on your annual expenses, expected return rate, inflation, and planned retirement horizon. A common rule is 25–33x your annual expenses (the 4% safe withdrawal rate). This calculator computes a precise corpus using discounted cash flow analysis based on your exact numbers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is a safe withdrawal rate (SWR)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The safe withdrawal rate is the percentage of your corpus you can withdraw annually without running out of money. The classic figure is 4% (25x expenses). In India, with higher inflation, a 3–3.5% SWR (28–33x expenses) is often recommended for long retirement horizons."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my financial data safe?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. All calculations run entirely in your browser using JavaScript. No data is ever sent to any server. Your financial information never leaves your device."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What return rate and inflation should I use for India?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For equity-heavy portfolios in India, a long-term return of 10–12% per annum is commonly used. Inflation typically ranges 5–7%. A real return (return minus inflation) of 4–6% is a reasonable planning assumption."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I model EMIs and big expenses like a home purchase?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The calculator supports EMIs with start/end years, one-time big expenses (home, wedding, education), and future income windfalls. All are factored into your corpus requirement and FIRE date projection."
+          }
+        }
       ]
     }
     </script>
@@ -78,6 +184,11 @@
     </script>
   </head>
   <body>
+    <noscript>
+      <p style="font-family:sans-serif;text-align:center;padding:2rem;color:#334155;">
+        This app requires JavaScript. Please enable JavaScript in your browser to use the Financial Freedom Calculator.
+      </p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
