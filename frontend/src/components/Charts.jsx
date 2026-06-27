@@ -16,6 +16,7 @@ import {
   calcRequiredCorpus,
   calcExpenseOnlyCorpus,
   buildYearMap,
+  getReturnRateAtYear,
 } from '../utils/calc';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -167,20 +168,18 @@ export function CurrentNWChart({ inputs }) {
     rows.push({
       year: 0,
       'Net Worth':       Math.round(currentNW),
-      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis)),
+      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets, inputs.inflation_rate_resets) + annualEmiAtYear(0, inputs.emis)),
     });
 
     let nw = currentNW;
     for (let y = 1; y <= stopY; y++) {
-      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
+      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets, inputs.inflation_rate_resets) + annualEmiAtYear(y, inputs.emis);
       const income       = annualIncomeWithResets(y, inputs, inputs.income_resets);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
 
-      // When nw < 0 (debt): nw*(1+r) makes debt grow; income surplus reduces it.
-      // This is correct: positive NW compounds as investments, negative NW compounds as debt.
-      // If income > expense, surplus pays down debt and eventually NW turns positive — intended.
-      nw = nw * (1 + r) - (expense - income) - bigExpAtYear + bigIncAtYear;
+      const rAtYear = getReturnRateAtYear(y, midRate, inputs.return_rate_resets) / 100;
+      nw = nw * (1 + rAtYear) - (expense - income) - bigExpAtYear + bigIncAtYear;
       rows.push({
         year: y,
         'Net Worth':       Math.round(nw),
@@ -200,11 +199,17 @@ export function CurrentNWChart({ inputs }) {
     if (realR <= 0) return null;
     for (const row of data) {
       if (row.year === 0) continue; // year-0 already handled above
-      const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(row.year, inputs.emis);
-      if (row['Net Worth'] > 0 && row['Net Worth'] * realR >= exp) return row.year;
+      const exp = annualExpenseWithResets(row.year, baseExp, inflation, inputs.expense_resets, inputs.inflation_rate_resets) + annualEmiAtYear(row.year, inputs.emis);
+      const rAtYear = getReturnRateAtYear(row.year, midRate, inputs.return_rate_resets) / 100;
+      const infAtYear = inputs.inflation_rate_resets?.length > 0
+        ? (() => { const applicable = inputs.inflation_rate_resets.filter(r => Number(r.year) > 0 && Number(r.year) <= row.year); return applicable.length > 0 ? applicable.reduce((best, r) => Number(r.year) > Number(best.year) ? r : best).inflation_rate / 100 : inflation / 100; })()
+        : inflation / 100;
+      const realRAtYear = rAtYear - infAtYear;
+      if (realRAtYear <= 0) continue;
+      if (row['Net Worth'] > 0 && row['Net Worth'] * realRAtYear >= exp) return row.year;
     }
     return null;
-  }, [data, realR, baseExp, inflation, inputs, currentNW, requiredCorpus]);
+  }, [data, realR, baseExp, inflation, inputs, currentNW, requiredCorpus, midRate]);
 
   // Freedom status effect — must be before any early return (Rules of Hooks)
   // null = not yet evaluated, true = free, false = not free
@@ -378,7 +383,7 @@ export function IncomeExpenseChart({ inputs }) {
     rows.push({
       year: 0,
       'Corpus Balance':  Math.round(requiredCorpus),
-      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis)),
+      'Annual Expenses': Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets, inputs.inflation_rate_resets) + annualEmiAtYear(0, inputs.emis)),
     });
 
     // Simulation: corpus compounds, expenses withdrawn, big income windfalls added.
@@ -386,12 +391,12 @@ export function IncomeExpenseChart({ inputs }) {
     // Result: corpus reaches exactly ₹0 at year stopY (by DCF construction).
     let nw = requiredCorpus;
     for (let y = 1; y <= stopY; y++) {
-      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
+      const expense      = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets, inputs.inflation_rate_resets) + annualEmiAtYear(y, inputs.emis);
       const bigExpAtYear = bigExpMap[y] || 0;
       const bigIncAtYear = bigIncMap[y] || 0;
 
-      // corpus grows by return, expenses withdrawn, big income windfalls added
-      nw = nw * (1 + r) - expense - bigExpAtYear + bigIncAtYear;
+      const rAtYear = getReturnRateAtYear(y, midRate, inputs.return_rate_resets) / 100;
+      nw = nw * (1 + rAtYear) - expense - bigExpAtYear + bigIncAtYear;
 
       rows.push({
         year: y,

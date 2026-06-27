@@ -8,32 +8,36 @@ import {
   pvOfBigExpenses,
   pvOfBigIncomes,
   safeCorpus,
+  cumulativeDiscountFactor,
+  getReturnRateAtYear,
 } from '../utils/calc';
 
 // ─── Pure JS calculator (replaces Flask backend) ──────────────────────────
 
 function calculateCorpus(inputs, returnRate) {
-  const r       = returnRate / 100;
   const inf     = Number(inputs.inflation_rate);
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
+  const returnRateResets    = inputs.return_rate_resets || [];
+  const inflationRateResets = inputs.inflation_rate_resets || [];
 
   let rawCorpus    = 0;
   let crossoverYear = null;
 
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis ?? []);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(y, inputs.emis ?? []);
     const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
-    rawCorpus += (exp - inc) / Math.pow(1 + r, y);
+    const discountFactor = cumulativeDiscountFactor(y, returnRate, returnRateResets);
+    rawCorpus += (exp - inc) / discountFactor;
     if (crossoverYear === null && inc >= exp) crossoverYear = y;
   }
 
   const baseCorpus  = Math.max(rawCorpus, 0);
-  const bigExpPv    = pvOfBigExpenses(inputs.big_expenses ?? [], returnRate);
-  const bigIncPv    = pvOfBigIncomes(inputs.big_incomes  ?? [], returnRate);
+  const bigExpPv    = pvOfBigExpenses(inputs.big_expenses ?? [], returnRate, returnRateResets);
+  const bigIncPv    = pvOfBigIncomes(inputs.big_incomes  ?? [], returnRate, returnRateResets);
   const totalCorpus = Math.max(baseCorpus + bigExpPv - bigIncPv, 0);
 
-  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis ?? []);
+  const annualExpY0 = annualExpenseWithResets(0, baseExp, inf, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(0, inputs.emis ?? []);
   const annualIncY0 = annualIncomeWithResets(0, inputs, inputs.income_resets);
   const netExpY0    = annualExpY0 - annualIncY0;
   const realReturn  = returnRate - inf;
@@ -82,6 +86,9 @@ const DEFAULT_STATE = {
   big_incomes: [],
   expense_resets: [],
   income_resets: [],
+  salary_growth_resets: [],    // [{id,label,year,growth_value}]
+  return_rate_resets: [],      // [{id,label,year,return_rate}]
+  inflation_rate_resets: [],   // [{id,label,year,inflation_rate}]
   current_age: 30,
   life_expectancy: 75,
   projection_years: 45,
@@ -335,6 +342,102 @@ export function useCalculator() {
     }));
   }, []);
 
+  // ── Salary Growth Resets ──
+  const addSalaryGrowthReset = useCallback((preset) => {
+    setInputs((prev) => ({
+      ...prev,
+      salary_growth_resets: [
+        ...(prev.salary_growth_resets ?? []),
+        {
+          id:           Date.now(),
+          label:        preset?.label        ?? '',
+          year:         preset?.year         ?? 5,
+          growth_value: preset?.growth_value ?? Number(prev.income_growth_value),
+        },
+      ],
+    }));
+  }, []);
+
+  const updateSalaryGrowthReset = useCallback((id, field, value) => {
+    setInputs((prev) => ({
+      ...prev,
+      salary_growth_resets: (prev.salary_growth_resets ?? []).map((r) =>
+        r.id === id ? { ...r, [field]: value } : r
+      ),
+    }));
+  }, []);
+
+  const removeSalaryGrowthReset = useCallback((id) => {
+    setInputs((prev) => ({
+      ...prev,
+      salary_growth_resets: (prev.salary_growth_resets ?? []).filter((r) => r.id !== id),
+    }));
+  }, []);
+
+  // ── Return Rate Resets ──
+  const addReturnRateReset = useCallback((preset) => {
+    setInputs((prev) => ({
+      ...prev,
+      return_rate_resets: [
+        ...(prev.return_rate_resets ?? []),
+        {
+          id:          Date.now(),
+          label:       preset?.label       ?? '',
+          year:        preset?.year        ?? 5,
+          return_rate: preset?.return_rate  ?? Number(prev.return_rate),
+        },
+      ],
+    }));
+  }, []);
+
+  const updateReturnRateReset = useCallback((id, field, value) => {
+    setInputs((prev) => ({
+      ...prev,
+      return_rate_resets: (prev.return_rate_resets ?? []).map((r) =>
+        r.id === id ? { ...r, [field]: value } : r
+      ),
+    }));
+  }, []);
+
+  const removeReturnRateReset = useCallback((id) => {
+    setInputs((prev) => ({
+      ...prev,
+      return_rate_resets: (prev.return_rate_resets ?? []).filter((r) => r.id !== id),
+    }));
+  }, []);
+
+  // ── Inflation Rate Resets ──
+  const addInflationRateReset = useCallback((preset) => {
+    setInputs((prev) => ({
+      ...prev,
+      inflation_rate_resets: [
+        ...(prev.inflation_rate_resets ?? []),
+        {
+          id:             Date.now(),
+          label:          preset?.label          ?? '',
+          year:           preset?.year           ?? 5,
+          inflation_rate: preset?.inflation_rate  ?? Number(prev.inflation_rate),
+        },
+      ],
+    }));
+  }, []);
+
+  const updateInflationRateReset = useCallback((id, field, value) => {
+    setInputs((prev) => ({
+      ...prev,
+      inflation_rate_resets: (prev.inflation_rate_resets ?? []).map((r) =>
+        r.id === id ? { ...r, [field]: value } : r
+      ),
+    }));
+  }, []);
+
+  const removeInflationRateReset = useCallback((id) => {
+    setInputs((prev) => ({
+      ...prev,
+      inflation_rate_resets: (prev.inflation_rate_resets ?? []).filter((r) => r.id !== id),
+    }));
+  }, []);
+
   return {
     inputs,
     debouncedInputs,
@@ -357,5 +460,14 @@ export function useCalculator() {
     addEmi,
     updateEmi,
     removeEmi,
+    addSalaryGrowthReset,
+    updateSalaryGrowthReset,
+    removeSalaryGrowthReset,
+    addReturnRateReset,
+    updateReturnRateReset,
+    removeReturnRateReset,
+    addInflationRateReset,
+    updateInflationRateReset,
+    removeInflationRateReset,
   };
 }

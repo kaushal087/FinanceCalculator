@@ -210,6 +210,15 @@ function AppInner() {
     addEmi,
     updateEmi,
     removeEmi,
+    addSalaryGrowthReset,
+    updateSalaryGrowthReset,
+    removeSalaryGrowthReset,
+    addReturnRateReset,
+    updateReturnRateReset,
+    removeReturnRateReset,
+    addInflationRateReset,
+    updateInflationRateReset,
+    removeInflationRateReset,
   } = useCalculator();
 
   const apiResults = results?.results || null;
@@ -278,6 +287,18 @@ function AppInner() {
               onAddEmi={addEmi}
               onUpdateEmi={updateEmi}
               onRemoveEmi={removeEmi}
+              salaryGrowthResets={inputs.salary_growth_resets ?? []}
+              onAddSalaryGrowthReset={addSalaryGrowthReset}
+              onUpdateSalaryGrowthReset={updateSalaryGrowthReset}
+              onRemoveSalaryGrowthReset={removeSalaryGrowthReset}
+              returnRateResets={inputs.return_rate_resets ?? []}
+              onAddReturnRateReset={addReturnRateReset}
+              onUpdateReturnRateReset={updateReturnRateReset}
+              onRemoveReturnRateReset={removeReturnRateReset}
+              inflationRateResets={inputs.inflation_rate_resets ?? []}
+              onAddInflationRateReset={addInflationRateReset}
+              onUpdateInflationRateReset={updateInflationRateReset}
+              onRemoveInflationRateReset={removeInflationRateReset}
             />
             <BigExpensePlanner
               expenses={inputs.big_expenses}

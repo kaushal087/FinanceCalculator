@@ -348,9 +348,24 @@ export default function InputPanel({
   onAddEmi,
   onUpdateEmi,
   onRemoveEmi,
+  salaryGrowthResets = [],
+  onAddSalaryGrowthReset,
+  onUpdateSalaryGrowthReset,
+  onRemoveSalaryGrowthReset,
+  returnRateResets = [],
+  onAddReturnRateReset,
+  onUpdateReturnRateReset,
+  onRemoveReturnRateReset,
+  inflationRateResets = [],
+  onAddInflationRateReset,
+  onUpdateInflationRateReset,
+  onRemoveInflationRateReset,
 }) {
   const [showResets,       setShowResets]       = useState(() => (expenseResets ?? []).length > 0);
   const [showIncomeResets, setShowIncomeResets] = useState(() => (incomeResets ?? []).length > 0);
+  const [showGrowthResets, setShowGrowthResets] = useState(() => salaryGrowthResets.length > 0);
+  const [showReturnResets, setShowReturnResets] = useState(() => returnRateResets.length > 0);
+  const [showInflationResets, setShowInflationResets] = useState(() => inflationRateResets.length > 0);
   // raw holds the in-progress string while the user is typing in a field.
   // Cleared on blur so the display reverts to formatted.
   const [raw, setRaw] = useState({});
@@ -723,6 +738,63 @@ export default function InputPanel({
             ? `Income grows ${inputs.income_growth_value}% annually (compounded)`
             : `Income increases ₹${(Number(inputs.income_growth_value) * 12).toLocaleString('en-IN')}/year absolutely`}
         </p>
+
+        {/* ── Salary Growth Change Events (collapsible) ── */}
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setShowGrowthResets((p) => !p)}
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-amber-400 transition-colors"
+          >
+            <span className="text-[10px]">{showGrowthResets ? '▼' : '▶'}</span>
+            <span>Salary growth change events</span>
+            {salaryGrowthResets.length > 0 ? (
+              <span className="bg-amber-900/60 text-amber-300 border border-amber-700 rounded-full px-1.5 text-[10px] font-semibold">
+                {salaryGrowthResets.length}
+              </span>
+            ) : (
+              <span className="text-slate-600 text-[10px]">(optional)</span>
+            )}
+          </button>
+
+          {showGrowthResets && (
+            <div className="mt-2 pl-3 border-l-2 border-amber-800/50 space-y-2">
+              <p className="text-xs text-slate-500 leading-relaxed">
+                From a set year, your salary growth rate changes (e.g. slower growth as you become senior,
+                or faster after switching industries).
+              </p>
+
+              {/* Growth reset rows */}
+              {salaryGrowthResets.length > 0 && (
+                <div className="space-y-1.5">
+                  {salaryGrowthResets
+                    .slice()
+                    .sort((a, b) => Number(a.year) - Number(b.year))
+                    .map((r) => (
+                      <RateResetRow
+                        key={r.id}
+                        reset={r}
+                        valueKey="growth_value"
+                        valueLabel="Growth"
+                        unit="%"
+                        color="amber"
+                        onUpdate={onUpdateSalaryGrowthReset}
+                        onRemove={onRemoveSalaryGrowthReset}
+                      />
+                    ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onAddSalaryGrowthReset()}
+                className="text-xs text-amber-400 hover:text-amber-300 border border-amber-800 hover:border-amber-600 rounded-lg px-3 py-1 transition-colors"
+              >
+                + Add growth change
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Return Rate */}
@@ -756,6 +828,63 @@ export default function InputPanel({
           <span className="text-slate-400 text-sm">%</span>
         </div>
         <p className="text-xs text-slate-500 mt-1">Expected annual portfolio return</p>
+
+        {/* ── Return Rate Change Events (collapsible) ── */}
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setShowReturnResets((p) => !p)}
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-cyan-400 transition-colors"
+          >
+            <span className="text-[10px]">{showReturnResets ? '▼' : '▶'}</span>
+            <span>Return rate change events</span>
+            {returnRateResets.length > 0 ? (
+              <span className="bg-cyan-900/60 text-cyan-300 border border-cyan-700 rounded-full px-1.5 text-[10px] font-semibold">
+                {returnRateResets.length}
+              </span>
+            ) : (
+              <span className="text-slate-600 text-[10px]">(optional)</span>
+            )}
+          </button>
+
+          {showReturnResets && (
+            <div className="mt-2 pl-3 border-l-2 border-cyan-800/50 space-y-2">
+              <p className="text-xs text-slate-500 leading-relaxed">
+                From a set year, your expected portfolio return changes (e.g. shifting to
+                conservative investments as you age, or higher returns from a new strategy).
+              </p>
+
+              {/* Return rate reset rows */}
+              {returnRateResets.length > 0 && (
+                <div className="space-y-1.5">
+                  {returnRateResets
+                    .slice()
+                    .sort((a, b) => Number(a.year) - Number(b.year))
+                    .map((r) => (
+                      <RateResetRow
+                        key={r.id}
+                        reset={r}
+                        valueKey="return_rate"
+                        valueLabel="Return"
+                        unit="%"
+                        color="cyan"
+                        onUpdate={onUpdateReturnRateReset}
+                        onRemove={onRemoveReturnRateReset}
+                      />
+                    ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onAddReturnRateReset()}
+                className="text-xs text-cyan-400 hover:text-cyan-300 border border-cyan-800 hover:border-cyan-600 rounded-lg px-3 py-1 transition-colors"
+              >
+                + Add return rate change
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Inflation Rate */}
@@ -787,6 +916,63 @@ export default function InputPanel({
             step={0.5}
           />
           <span className="text-slate-400 text-sm">%</span>
+        </div>
+
+        {/* ── Inflation Rate Change Events (collapsible) ── */}
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setShowInflationResets((p) => !p)}
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-rose-400 transition-colors"
+          >
+            <span className="text-[10px]">{showInflationResets ? '▼' : '▶'}</span>
+            <span>Inflation rate change events</span>
+            {inflationRateResets.length > 0 ? (
+              <span className="bg-rose-900/60 text-rose-300 border border-rose-700 rounded-full px-1.5 text-[10px] font-semibold">
+                {inflationRateResets.length}
+              </span>
+            ) : (
+              <span className="text-slate-600 text-[10px]">(optional)</span>
+            )}
+          </button>
+
+          {showInflationResets && (
+            <div className="mt-2 pl-3 border-l-2 border-rose-800/50 space-y-2">
+              <p className="text-xs text-slate-500 leading-relaxed">
+                From a set year, the inflation rate changes (e.g. expect lower inflation in
+                the future, or plan for higher inflation during certain periods).
+              </p>
+
+              {/* Inflation rate reset rows */}
+              {inflationRateResets.length > 0 && (
+                <div className="space-y-1.5">
+                  {inflationRateResets
+                    .slice()
+                    .sort((a, b) => Number(a.year) - Number(b.year))
+                    .map((r) => (
+                      <RateResetRow
+                        key={r.id}
+                        reset={r}
+                        valueKey="inflation_rate"
+                        valueLabel="Inflation"
+                        unit="%"
+                        color="rose"
+                        onUpdate={onUpdateInflationRateReset}
+                        onRemove={onRemoveInflationRateReset}
+                      />
+                    ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onAddInflationRateReset()}
+                className="text-xs text-rose-400 hover:text-rose-300 border border-rose-800 hover:border-rose-600 rounded-lg px-3 py-1 transition-colors"
+              >
+                + Add inflation change
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1036,6 +1222,105 @@ const IncomeResetRow = memo(function IncomeResetRow({
         type="text"
         placeholder="Label (e.g. Job Loss)"
         className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-teal-500"
+        value={reset.label ?? ''}
+        onChange={(e) => onUpdate(reset.id, 'label', e.target.value)}
+      />
+
+      {/* Remove */}
+      <button
+        onClick={() => onRemove(reset.id)}
+        className="shrink-0 text-slate-600 hover:text-red-400 text-base leading-none transition-colors"
+        title="Remove"
+      >×</button>
+    </div>
+  );
+});
+
+// ─── Rate Reset Row (generic for salary growth / return rate / inflation) ──
+const RateResetRow = memo(function RateResetRow({
+  reset, valueKey, valueLabel, unit, color, onUpdate, onRemove,
+}) {
+  const [localYear, setLocalYear] = useState(() => String(CURRENT_YEAR + reset.year));
+  const [localVal, setLocalVal] = useState(() => String(reset[valueKey] ?? ''));
+
+  useEffect(() => {
+    setLocalYear(String(CURRENT_YEAR + reset.year));
+  }, [reset.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setLocalVal(String(reset[valueKey] ?? ''));
+  }, [reset.id, reset[valueKey]]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleYearChange = (e) => {
+    const raw = e.target.value;
+    setLocalYear(raw);
+    const num = parseInt(raw, 10);
+    if (raw !== '' && !isNaN(num) && num >= CURRENT_YEAR) {
+      onUpdate(reset.id, 'year', Math.max(1, num - CURRENT_YEAR));
+    }
+  };
+
+  const handleYearBlur = () => {
+    const num = parseInt(localYear, 10);
+    const offset = isNaN(num) || localYear.trim() === '' ? 1 : Math.min(60, Math.max(1, num - CURRENT_YEAR));
+    setLocalYear(String(CURRENT_YEAR + offset));
+    onUpdate(reset.id, 'year', offset);
+  };
+
+  const handleValChange = (e) => {
+    const raw = e.target.value;
+    setLocalVal(raw);
+    const n = parseFloat(raw);
+    if (!isNaN(n)) onUpdate(reset.id, valueKey, n);
+  };
+
+  const handleValBlur = () => {
+    const n = parseFloat(localVal);
+    const val = isNaN(n) ? 0 : n;
+    setLocalVal(String(val));
+    onUpdate(reset.id, valueKey, val);
+  };
+
+  return (
+    <div className={`flex items-center gap-2 bg-slate-800/60 border border-slate-700 hover:border-${color}-700/50 rounded-lg px-3 py-2 transition-colors`}>
+      {/* Year */}
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-slate-500 text-xs">Year</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          className={`w-16 bg-slate-700 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-center text-slate-100 focus:outline-none focus:border-${color}-500`}
+          value={localYear}
+          onChange={handleYearChange}
+          onBlur={handleYearBlur}
+          placeholder={String(CURRENT_YEAR + 1)}
+        />
+      </div>
+
+      {/* Arrow */}
+      <span className="text-slate-600 text-xs">→</span>
+
+      {/* Value */}
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-slate-500 text-xs">{valueLabel}</span>
+        <input
+          type="number"
+          step={0.5}
+          min={0}
+          max={50}
+          className={`w-20 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-100 text-center focus:outline-none focus:border-${color}-500`}
+          value={localVal}
+          onChange={handleValChange}
+          onBlur={handleValBlur}
+        />
+        <span className="text-slate-400 text-xs">{unit}</span>
+      </div>
+
+      {/* Label */}
+      <input
+        type="text"
+        placeholder="Label (optional)"
+        className={`flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-300 placeholder-slate-600 focus:outline-none focus:border-${color}-500`}
         value={reset.label ?? ''}
         onChange={(e) => onUpdate(reset.id, 'label', e.target.value)}
       />

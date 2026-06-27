@@ -51,14 +51,16 @@ export function annualExpense(y, baseMonthlyExp, inflationPct) {
 }
 
 /**
- * Annual income at year y, accounting for income resets (job change, promotion, job loss, etc.).
+ * Annual income at year y, accounting for income resets AND salary growth resets.
  *
  * Works just like annualExpenseWithResets: find the latest reset year ≤ y,
  * use its monthly_income as the new base, and grow only the years *after* that reset.
+ * Growth rate may change at different years via salary_growth_resets.
  *
  * @param {number} y              - year index
  * @param {object} inputs         - { monthly_income, income_growth_type,
- *                                    income_growth_value, income_stop_year }
+ *                                    income_growth_value, income_stop_year,
+ *                                    salary_growth_resets }
  * @param {Array}  incomeResets   - array of { year: number, monthly_income: number }
  * @returns {number}              - rupee amount
  */
@@ -66,21 +68,35 @@ export function annualIncomeWithResets(y, inputs, incomeResets) {
   const stopY = Number(inputs.income_stop_year ?? 9999);
   if (y > stopY) return 0;
 
+  const salaryGrowthResets = inputs.salary_growth_resets || [];
+  const igVal = Number(inputs.income_growth_value);
+
   const resets = (incomeResets || []).filter(
     (r) => Number(r.monthly_income) >= 0 && Number(r.year) > 0 && Number(r.year) <= y,
   );
-  if (resets.length === 0) return annualIncome(y, inputs);
 
-  // Pick the latest applicable reset
-  const latest = resets.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
-  const resetYear = Number(latest.year);
-  const resetBase = Number(latest.monthly_income);
-  const igVal     = Number(inputs.income_growth_value);
-  const yearsAfterReset = y - resetYear;
+  let base, startYear;
+  if (resets.length === 0) {
+    base = Number(inputs.monthly_income);
+    startYear = 0;
+  } else {
+    const latest = resets.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+    base = Number(latest.monthly_income);
+    startYear = Number(latest.year);
+  }
 
-  return inputs.income_growth_type === 'percentage'
-    ? resetBase * 12 * Math.pow(1 + igVal / 100, yearsAfterReset)
-    : resetBase * 12 + igVal * 12 * yearsAfterReset;
+  if (inputs.income_growth_type === 'percentage') {
+    // Compound with potentially changing growth rates
+    const factor = compoundFactorWithResets(startYear, y, igVal, salaryGrowthResets, 'growth_value');
+    return base * 12 * factor;
+  } else {
+    // Absolute growth: use the rate at each year
+    let totalAbsGrowth = 0;
+    for (let yr = startYear + 1; yr <= y; yr++) {
+      totalAbsGrowth += getSalaryGrowthAtYear(yr, igVal, salaryGrowthResets);
+    }
+    return base * 12 + totalAbsGrowth * 12;
+  }
 }
 
 /**
@@ -126,32 +142,39 @@ export function annualEmiAtYear(y, emis) {
 }
 
 /**
- * Inflation-adjusted annual expense at year y, accounting for expense resets.
+ * Inflation-adjusted annual expense at year y, accounting for expense resets
+ * AND inflation rate resets.
  *
  * An expense reset means: from a given year the monthly base expense changes
  * (e.g. moving cities, buying a house, kids leaving home). Inflation continues
- * at the same rate from the new base, compounding only the years *after* the reset.
+ * at the applicable rate from the new base, compounding only the years *after* the reset.
+ * Inflation rate itself may change at different years via inflation_rate_resets.
  *
- * Implementation: find the latest reset year ≤ y, use its monthly_expense as
- * the new base and compound only (y − resetYear) extra years of inflation.
- *
- * @param {number} y              - year index
- * @param {number} baseMonthlyExp - original monthly expense at year 0 (₹)
- * @param {number} inflationPct   - inflation rate in percent (e.g. 6 for 6%)
- * @param {Array}  expenseResets  - array of { year: number, monthly_expense: number }
+ * @param {number} y                   - year index
+ * @param {number} baseMonthlyExp      - original monthly expense at year 0 (₹)
+ * @param {number} inflationPct        - base inflation rate in percent (e.g. 6 for 6%)
+ * @param {Array}  expenseResets       - array of { year: number, monthly_expense: number }
+ * @param {Array}  inflationRateResets - array of { year: number, inflation_rate: number }
  * @returns {number}
  */
-export function annualExpenseWithResets(y, baseMonthlyExp, inflationPct, expenseResets) {
+export function annualExpenseWithResets(y, baseMonthlyExp, inflationPct, expenseResets, inflationRateResets) {
   const resets = (expenseResets || []).filter(
     (r) => Number(r.monthly_expense) > 0 && Number(r.year) > 0 && Number(r.year) <= y,
   );
-  if (resets.length === 0) return annualExpense(y, baseMonthlyExp, inflationPct);
 
-  // Pick the latest applicable reset
-  const latest = resets.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
-  const resetYear = Number(latest.year);
-  const resetBase = Number(latest.monthly_expense);
-  return resetBase * 12 * Math.pow(1 + inflationPct / 100, y - resetYear);
+  let base, startYear;
+  if (resets.length === 0) {
+    base = Number(baseMonthlyExp);
+    startYear = 0;
+  } else {
+    const latest = resets.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+    base = Number(latest.monthly_expense);
+    startYear = Number(latest.year);
+  }
+
+  // Compound inflation from startYear to y, using potentially changing inflation rates
+  const factor = compoundFactorWithResets(startYear, y, inflationPct, inflationRateResets, 'inflation_rate');
+  return base * 12 * factor;
 }
 
 // ─── Present-value helpers ─────────────────────────────────────────────────
@@ -161,16 +184,18 @@ export function annualExpenseWithResets(y, baseMonthlyExp, inflationPct, expense
  * Each item: { year: number, amount: number }
  * Year 0 expenses are taken at face value (no discounting).
  *
- * @param {Array}  bigExpenses  - array of { year, amount }
- * @param {number} returnRatePct - return rate in percent (e.g. 12)
+ * @param {Array}  bigExpenses      - array of { year, amount }
+ * @param {number} returnRatePct    - return rate in percent (e.g. 12)
+ * @param {Array}  returnRateResets - [{year, return_rate}]
  * @returns {number}
  */
-export function pvOfBigExpenses(bigExpenses, returnRatePct) {
-  const r = returnRatePct / 100;
+export function pvOfBigExpenses(bigExpenses, returnRatePct, returnRateResets) {
   return (bigExpenses || []).reduce((sum, be) => {
     const yr  = Number(be.year);
     const amt = Number(be.amount);
-    return sum + (yr <= 0 ? amt : amt / Math.pow(1 + r, yr));
+    if (yr <= 0) return sum + amt;
+    const discountFactor = cumulativeDiscountFactor(yr, returnRatePct, returnRateResets);
+    return sum + amt / discountFactor;
   }, 0);
 }
 
@@ -178,16 +203,18 @@ export function pvOfBigExpenses(bigExpenses, returnRatePct) {
  * Sum of present values of a list of big one-off income events (windfalls).
  * Each item: { year: number, amount: number }
  *
- * @param {Array}  bigIncomes   - array of { year, amount }
- * @param {number} returnRatePct - return rate in percent
+ * @param {Array}  bigIncomes       - array of { year, amount }
+ * @param {number} returnRatePct    - return rate in percent
+ * @param {Array}  returnRateResets - [{year, return_rate}]
  * @returns {number}
  */
-export function pvOfBigIncomes(bigIncomes, returnRatePct) {
-  const r = returnRatePct / 100;
+export function pvOfBigIncomes(bigIncomes, returnRatePct, returnRateResets) {
   return (bigIncomes || []).reduce((sum, bi) => {
     const yr  = Number(bi.year);
     const amt = Number(bi.amount);
-    return sum + (yr <= 0 ? amt : amt / Math.pow(1 + r, yr));
+    if (yr <= 0) return sum + amt;
+    const discountFactor = cumulativeDiscountFactor(yr, returnRatePct, returnRateResets);
+    return sum + amt / discountFactor;
   }, 0);
 }
 
@@ -210,19 +237,21 @@ export function pvOfBigIncomes(bigIncomes, returnRatePct) {
  */
 export function calcRequiredCorpusRaw(inputs, returnRate, overrideInflation) {
   const inf     = overrideInflation ?? Number(inputs.inflation_rate);
-  const r       = returnRate / 100;
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
+  const returnRateResets    = inputs.return_rate_resets || [];
+  const inflationRateResets = inputs.inflation_rate_resets || [];
 
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(y, inputs.emis);
     const inc = annualIncomeWithResets(y, { ...inputs, inflation_rate: inf }, inputs.income_resets);
-    corpus += (exp - inc) / Math.pow(1 + r, y);
+    const discountFactor = cumulativeDiscountFactor(y, returnRate, returnRateResets);
+    corpus += (exp - inc) / discountFactor;
   }
 
-  corpus += pvOfBigExpenses(inputs.big_expenses, returnRate);
-  corpus -= pvOfBigIncomes(inputs.big_incomes, returnRate);
+  corpus += pvOfBigExpenses(inputs.big_expenses, returnRate, returnRateResets);
+  corpus -= pvOfBigIncomes(inputs.big_incomes, returnRate, returnRateResets);
 
   return corpus; // intentionally NOT clamped
 }
@@ -256,18 +285,20 @@ export function calcRequiredCorpus(inputs, returnRate, overrideInflation) {
  */
 export function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
   const inf     = overrideInflation ?? Number(inputs.inflation_rate);
-  const r       = returnRate / 100;
   const stopY   = Number(inputs.income_stop_year ?? 30);
   const baseExp = Number(inputs.monthly_expense);
+  const returnRateResets    = inputs.return_rate_resets || [];
+  const inflationRateResets = inputs.inflation_rate_resets || [];
 
   let corpus = 0;
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
-    corpus += exp / Math.pow(1 + r, y);
+    const exp = annualExpenseWithResets(y, baseExp, inf, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(y, inputs.emis);
+    const discountFactor = cumulativeDiscountFactor(y, returnRate, returnRateResets);
+    corpus += exp / discountFactor;
   }
 
-  corpus += pvOfBigExpenses(inputs.big_expenses, returnRate);
-  corpus -= pvOfBigIncomes(inputs.big_incomes, returnRate);
+  corpus += pvOfBigExpenses(inputs.big_expenses, returnRate, returnRateResets);
+  corpus -= pvOfBigIncomes(inputs.big_incomes, returnRate, returnRateResets);
 
   return Math.max(corpus, 0);
 }
@@ -287,11 +318,12 @@ export function calcExpenseOnlyCorpus(inputs, returnRate, overrideInflation) {
  * @returns {Array<{year, nw, expense, income}>}
  */
 export function simulateNetWorth(inputs, returnRatePct) {
-  const r         = returnRatePct / 100;
   const stopY     = Number(inputs.income_stop_year ?? 30);
   const baseExp   = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
   const startNW = Number(inputs.current_networth ?? 0);
+  const returnRateResets    = inputs.return_rate_resets || [];
+  const inflationRateResets = inputs.inflation_rate_resets || [];
 
   const bigExpMap = buildYearMap(inputs.big_expenses);
   const bigIncMap = buildYearMap(inputs.big_incomes);
@@ -300,7 +332,7 @@ export function simulateNetWorth(inputs, returnRatePct) {
   let nw = startNW;
 
   for (let y = 0; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
+    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(y, inputs.emis);
     const inc       = annualIncomeWithResets(y, inputs, inputs.income_resets);
     const bigExp    = bigExpMap[y] || 0;
     const bigInc    = bigIncMap[y] || 0;
@@ -308,6 +340,7 @@ export function simulateNetWorth(inputs, returnRatePct) {
     if (y === 0) {
       rows.push({ year: 0, nw: Math.round(nw), expense: Math.round(exp), income: Math.round(inc) });
     } else {
+      const r = getReturnRateAtYear(y, returnRatePct, returnRateResets) / 100;
       nw = nw * (1 + r) - (exp - inc) - bigExp + bigInc;
       rows.push({ year: y, nw: Math.round(nw), expense: Math.round(exp + bigExp), income: Math.round(inc + bigInc) });
     }
@@ -329,11 +362,12 @@ export function simulateNetWorth(inputs, returnRatePct) {
  * @returns {Array<{year, corpus, expense}>}
  */
 export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
-  const r         = returnRatePct / 100;
   const stopY     = Number(inputs.income_stop_year ?? 30);
   const baseExp   = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
   const startCorpus = calcExpenseOnlyCorpus(inputs, returnRatePct);
+  const returnRateResets    = inputs.return_rate_resets || [];
+  const inflationRateResets = inputs.inflation_rate_resets || [];
 
   const bigExpMap = buildYearMap(inputs.big_expenses);
   const bigIncMap = buildYearMap(inputs.big_incomes);
@@ -341,12 +375,13 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
   const rows = [];
   let corpus = startCorpus;
 
-  rows.push({ year: 0, corpus: Math.round(corpus), expense: Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(0, inputs.emis)) });
+  rows.push({ year: 0, corpus: Math.round(corpus), expense: Math.round(annualExpenseWithResets(0, baseExp, inflation, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(0, inputs.emis)) });
 
   for (let y = 1; y <= stopY; y++) {
-    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
+    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(y, inputs.emis);
     const bigExp = bigExpMap[y] || 0;
     const bigInc = bigIncMap[y] || 0;
+    const r = getReturnRateAtYear(y, returnRatePct, returnRateResets) / 100;
     corpus = corpus * (1 + r) - exp - bigExp + bigInc;
     rows.push({ year: y, corpus: Math.round(corpus), expense: Math.round(exp + bigExp) });
   }
@@ -365,14 +400,13 @@ export function simulateExpenseOnlyCorpus(inputs, returnRatePct) {
  * @param {number} inflationPct
  * @returns {number|null}
  */
-export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct, expenseResets, emis = []) {
-  const r     = returnRatePct / 100;
-  const inf   = inflationPct / 100;
-  const realR = r - inf; // real return rate (Gordon Growth perpetuity)
-  if (realR <= 0) return null; // real return must be positive for perpetual freedom
+export function financialFreedomYear(nwRows, returnRatePct, baseMonthlyExp, inflationPct, expenseResets, emis = [], returnRateResets, inflationRateResets) {
   for (const row of nwRows) {
-    const exp = annualExpenseWithResets(row.year, baseMonthlyExp, inflationPct, expenseResets) + annualEmiAtYear(row.year, emis);
-    // NW * realR >= expense → corpus returns cover inflation-adjusted expenses forever
+    const r   = getReturnRateAtYear(row.year || 1, returnRatePct, returnRateResets) / 100;
+    const inf = getInflationRateAtYear(row.year || 1, inflationPct, inflationRateResets) / 100;
+    const realR = r - inf;
+    if (realR <= 0) continue;
+    const exp = annualExpenseWithResets(row.year, baseMonthlyExp, inflationPct, expenseResets, inflationRateResets) + annualEmiAtYear(row.year, emis);
     if (row.nw > 0 && row.nw * realR >= exp) return row.year;
   }
   return null;
@@ -389,9 +423,10 @@ export function incomeCrossoverYear(inputs, returnRatePct) {
   const stopY     = Number(inputs.income_stop_year ?? 30);
   const baseExp   = Number(inputs.monthly_expense);
   const inflation = Number(inputs.inflation_rate);
+  const inflationRateResets = inputs.inflation_rate_resets || [];
   for (let y = 1; y <= stopY; y++) {
     const inc = annualIncomeWithResets(y, inputs, inputs.income_resets);
-    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets) + annualEmiAtYear(y, inputs.emis);
+    const exp = annualExpenseWithResets(y, baseExp, inflation, inputs.expense_resets, inflationRateResets) + annualEmiAtYear(y, inputs.emis);
     if (inc >= exp) return y;
   }
   return null;
@@ -404,6 +439,105 @@ export function incomeCrossoverYear(inputs, returnRatePct) {
  */
 export function safeCorpus(totalCorpus) {
   return totalCorpus * 1.2;
+}
+
+// ─── Rate-change helpers ──────────────────────────────────────────────────
+
+/**
+ * Get the applicable salary growth rate at year y, given growth rate resets.
+ * A reset at year Y means: from year Y onward, growth_value changes.
+ *
+ * @param {number} y                  - year index
+ * @param {number} baseGrowthValue    - initial growth value (percent or absolute)
+ * @param {Array}  salaryGrowthResets - [{year, growth_value}]
+ * @returns {number}
+ */
+export function getSalaryGrowthAtYear(y, baseGrowthValue, salaryGrowthResets) {
+  const applicable = (salaryGrowthResets || []).filter(
+    (r) => Number(r.year) > 0 && Number(r.year) <= y,
+  );
+  if (applicable.length === 0) return baseGrowthValue;
+  const latest = applicable.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+  return Number(latest.growth_value);
+}
+
+/**
+ * Get the applicable return rate at year y, given return rate resets.
+ *
+ * @param {number} y                - year index
+ * @param {number} baseReturnRate   - initial return rate (percent)
+ * @param {Array}  returnRateResets - [{year, return_rate}]
+ * @returns {number}
+ */
+export function getReturnRateAtYear(y, baseReturnRate, returnRateResets) {
+  const applicable = (returnRateResets || []).filter(
+    (r) => Number(r.year) > 0 && Number(r.year) <= y,
+  );
+  if (applicable.length === 0) return baseReturnRate;
+  const latest = applicable.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+  return Number(latest.return_rate);
+}
+
+/**
+ * Get the applicable inflation rate at year y, given inflation rate resets.
+ *
+ * @param {number} y                    - year index
+ * @param {number} baseInflationRate    - initial inflation rate (percent)
+ * @param {Array}  inflationRateResets  - [{year, inflation_rate}]
+ * @returns {number}
+ */
+export function getInflationRateAtYear(y, baseInflationRate, inflationRateResets) {
+  const applicable = (inflationRateResets || []).filter(
+    (r) => Number(r.year) > 0 && Number(r.year) <= y,
+  );
+  if (applicable.length === 0) return baseInflationRate;
+  const latest = applicable.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+  return Number(latest.inflation_rate);
+}
+
+/**
+ * Compute compound growth factor from startYear+1 to endYear,
+ * applying rate resets along the way. Works for percentage-based growth.
+ *
+ * @param {number} startYear         - year to start compounding FROM (exclusive)
+ * @param {number} endYear           - year to compound TO (inclusive)
+ * @param {number} baseRate          - base rate in percent
+ * @param {Array}  rateResets        - [{year, value}] — value field depends on usage
+ * @param {string} valueKey          - key in reset object holding the rate value
+ * @returns {number}                 - compound factor (e.g. 1.08^2 * 1.12^3)
+ */
+export function compoundFactorWithResets(startYear, endYear, baseRate, rateResets, valueKey) {
+  let factor = 1;
+  for (let y = startYear + 1; y <= endYear; y++) {
+    const applicable = (rateResets || []).filter(
+      (r) => Number(r.year) > 0 && Number(r.year) <= y,
+    );
+    let rate = baseRate;
+    if (applicable.length > 0) {
+      const latest = applicable.reduce((best, r) => (Number(r.year) > Number(best.year) ? r : best));
+      rate = Number(latest[valueKey]);
+    }
+    factor *= (1 + rate / 100);
+  }
+  return factor;
+}
+
+/**
+ * Compute cumulative discount factor from year 1 to year y.
+ * Returns Π(1 + r_i) for i = 1..y, where r_i may change based on resets.
+ *
+ * @param {number} y                - year to discount to
+ * @param {number} baseReturnRate   - base return rate in percent
+ * @param {Array}  returnRateResets - [{year, return_rate}]
+ * @returns {number}
+ */
+export function cumulativeDiscountFactor(y, baseReturnRate, returnRateResets) {
+  let factor = 1;
+  for (let yr = 1; yr <= y; yr++) {
+    const rate = getReturnRateAtYear(yr, baseReturnRate, returnRateResets);
+    factor *= (1 + rate / 100);
+  }
+  return factor;
 }
 
 // ─── Internal helpers ─────────────────────────────────────────────────────
