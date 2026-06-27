@@ -10,7 +10,6 @@ const PRESETS = [
   { label: 'Property Sale',        emoji: '🏠', year: 8,  amount: 10000000 },
   { label: 'Gamble',               emoji: '🎰', year: 3,  amount: 500000   },
   { label: 'Retirement PF',        emoji: '🎯', year: 10, amount: 3000000  },
-  { label: 'Alimony',              emoji: '⚖️', year: 5,  amount: 1200000  },
   { label: 'Term Insurance Claim', emoji: '🛡️', year: 5,  amount: 10000000 },
 ];
 

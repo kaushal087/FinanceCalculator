@@ -12,7 +12,6 @@ const PRESETS = [
   { label: 'Car',           emoji: '🚗', year: 2,  amount: 1500000 },
   { label: 'Home Down Pay', emoji: '🏠', year: 7,  amount: 2500000 },
   { label: 'World Trip',    emoji: '✈️', year: 4,  amount: 1000000 },
-  { label: 'Alimony',       emoji: '⚖️', year: 5,  amount: 2000000 },
   { label: 'Funeral Cost',  emoji: '🪦', year: 10, amount: 500000  },
 ];
 
