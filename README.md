@@ -1,17 +1,31 @@
 # Finance Calculator
 
-Estimate how much you need invested to cover your living expenses and see how your net worth could change over time. The calculator uses Indian rupees (INR) and runs entirely in your browser, with no backend or API key required for local use.
+An interactive financial-independence planning tool built with React. Model how income growth, inflation, investment returns, changing life circumstances, and one-time financial events affect your projected net worth and the corpus needed to fund future expenses.
 
-## What you can model
+The application is designed around a framework-independent financial calculation engine: projections and present-value estimates run synchronously in the browser, without an application server or third-party calculation API.
 
-- Project income, expenses, and net worth using assumptions about salary growth, inflation, and investment returns.
-- Schedule changes to recurring income or expenses, and add one-time costs or windfalls.
-- Compare net-worth scenarios, explore the estimated corpus needed for financial independence, and see how the estimate is calculated.
-- Share a scenario as a link or copy a plain-text summary.
+## Financial modeling
+
+- **Discounted cash-flow corpus estimates:** project future expenses and income across a configurable horizon, discount annual net cash flows to present value, and report a required corpus and a 20% safety-buffer estimate.
+- **Inflation and income scenarios:** model compounding percentage-based income growth or fixed annual raises alongside inflation-adjusted expenses.
+- **Life-event planning:** schedule changes to recurring expenses and add dated one-time expenses or windfalls. One-time events are incorporated at present value.
+- **Year-by-year projections:** simulate investment growth, withdrawals, cash flow, and future corpus balances; estimate when investment returns may cover expenses using the real return after inflation.
+- **Sensitivity analysis:** compare corpus estimates across a 5-by-5 grid of investment-return and inflation assumptions.
+- **Interactive visualizations:** explore net-worth, expenses, and corpus projections using responsive charts with year-level detail.
+
+The projections are estimates based on simplified assumptions, not personalized financial advice.
+
+## Technical highlights
+
+- **Reusable calculation core:** pure JavaScript functions separate financial rules from React, making core math independently testable and easier to reuse.
+- **Stateful planning experience:** React hooks coordinate calculator inputs, derived results, and debounced chart updates while keeping direct calculations synchronous.
+- **Persistent and shareable scenarios:** save inputs in browser `localStorage`, encode scenarios into shareable URLs, and copy a readable summary of results.
+- **Automated quality checks and delivery:** Vitest tests run in GitHub Actions before Vite builds and deploys the frontend to Azure Static Web Apps.
+- **Frontend stack:** React, Vite, Tailwind CSS, Recharts, and Vitest.
 
 ## Run locally
 
-Use Node.js 22.12 or later on the 22.x line (or Node.js 24 LTS) and npm.
+Prerequisites: Node.js 22.12 or later on the 22.x line (or Node.js 24 LTS) and npm.
 
 ```sh
 cd frontend
@@ -19,7 +33,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). No access code is required unless you configure one.
+Open [http://localhost:3000](http://localhost:3000).
 
 ## Test and build
 
@@ -30,16 +44,14 @@ npm test
 npm run build
 ```
 
-The production build is written to `frontend/dist/`. From the repository root, `bash run_tests.sh` also runs the frontend test suite.
+The production build is written to `frontend/dist/`. From the repository root, run `bash run_tests.sh` to execute the frontend test suite.
 
-## Privacy and deployment
+## Deployment and configuration
 
-Inputs are saved in your browser's local storage. Shared links include your inputs in the URL, and copied summaries can include financial figures. Only share either with people you want to have that information.
+The [Azure Static Web Apps workflow](.github/workflows/azure-static-web-apps.yml) installs locked dependencies, runs tests, builds the frontend, and deploys pushes to `main`. Configure `AZURE_STATIC_WEB_APPS_API_TOKEN` as a GitHub Actions secret for deployment.
 
-The [Azure Static Web Apps workflow](.github/workflows/azure-static-web-apps.yml) tests, builds, and deploys pushes to `main`. It reads the deployment token from the `AZURE_STATIC_WEB_APPS_API_TOKEN` GitHub Actions secret.
+`VITE_ACCESS_CODE` enables an optional browser-side gate. Because Vite embeds client-side environment values in the built JavaScript, this gate is **not authentication** and must not be used to protect confidential data.
 
-The optional `VITE_ACCESS_CODE` enables a browser-only gate. Vite embeds its value in the built JavaScript, so it is not authentication. Do not rely on it to protect private data or reuse a real password as the code.
+## Privacy
 
-## Disclaimer
-
-Projections are estimates based on your inputs and simplified assumptions. This tool is for educational purposes and does not provide financial, tax, or investment advice.
+Calculator inputs are stored in browser `localStorage`. Shared URLs encode the scenario inputs, and copied summaries can contain financial figures; review them before sharing.
