@@ -55,3 +55,7 @@ The [Azure Static Web Apps workflow](.github/workflows/azure-static-web-apps.yml
 ## Privacy
 
 Calculator inputs are stored in browser `localStorage`. Shared URLs encode the scenario inputs, and copied summaries can contain financial figures; review them before sharing.
+
+## License
+
+This project is released under the [MIT License](LICENSE).
